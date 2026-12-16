@@ -620,7 +620,7 @@ footer{background:rgba(28,25,23,.9);backdrop-filter:blur(10px);padding:50px 20px
                 <div class="file-list" id="fileList"></div>
                 <small style="display:block;margin-top:8px;color:#d6d3d1;font-size:.75rem;font-weight:600;text-shadow: 0 1px 3px rgba(0,0,0,.5);">
                     <i class="fas fa-info-circle" style="color:#fdba8c;"></i>
-                    Max: 100MB &nbsp;·&nbsp; PDF, PPT, DOC, XLS, TXT, JPG, PNG, ZIP
+                    Max: 500MB &nbsp;·&nbsp; PDF, PPT, DOC, XLS, TXT, JPG, PNG, ZIP
                 </small>
             </div>
 
@@ -916,7 +916,7 @@ if(dropZone&&fileInput){
         var allowed=['.pdf','.ppt','.pptx','.doc','.docx','.xls','.xlsx','.txt','.md','.jpg','.jpeg','.png','.gif','.zip','.rar','.csv','.json','.xml'];
         var ext='.'+file.name.split('.').pop().toLowerCase();
         if(allowed.indexOf(ext)===-1){showMessage('File type not allowed: '+file.name,'error');return}
-        if(file.size>100*1024*1024){showMessage('File too large: '+file.name+' (Max 100MB)','error');return}
+        if(file.size>500*1024*1024){showMessage('File too large: '+file.name+' (Max 500MB)','error');return}
         selectedFile=file;
         renderFileList();
     }
@@ -974,12 +974,14 @@ var uploadPercent=document.getElementById('uploadPercent');
 var redirectCount=document.getElementById('redirectCount');
 var ledMessage=document.getElementById('ledMessage');
 
+var FAST_MAX_MB=500, FAST_PARALLEL=4, FAST_RETRIES=3, LEGACY_MAX=100*1024*1024;
+var uploadBusy=false, activeToken=null;
+
 form.addEventListener('submit',function(e){
-    if(!selectedFile&&fileInput&&!fileInput.files.length){
-        e.preventDefault();
-        showMessage('Please select a file to upload','error');
-        return;
-    }
+    e.preventDefault();
+    if(uploadBusy)return;
+    var file=selectedFile||(fileInput&&fileInput.files&&fileInput.files[0])||null;
+    if(!file){showMessage('Please select a file to upload','error');return}
 
     var privateRadio=document.querySelector('input[name="privacy"][value="private"]');
     if(privateRadio&&privateRadio.checked){
@@ -987,69 +989,166 @@ form.addEventListener('submit',function(e){
         if(passcode){
             var val=passcode.value;
             if(val.length!==4||!/^\d{4}$/.test(val)){
-                e.preventDefault();
                 showMessage('Please enter a valid 4-digit passcode for private file','error');
                 return;
             }
         }
     }
+    startFastUpload(file);
+});
 
-    e.preventDefault();
+function setProgress(pct,label){
+    progressFill.style.width=pct+'%';
+    uploadPercent.textContent=label||(Math.round(pct)+'%');
+}
 
-    uploadPercent.textContent='0%';
-    progressFill.style.width='0%';
+function fastApi(path,payload){
+    return fetch(path,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        credentials:'same-origin',
+        body:JSON.stringify(payload)
+    }).then(function(r){
+        return r.json().catch(function(){return {}}).then(function(j){
+            if(!r.ok||!j.success){
+                var err=new Error(j.error||'Server error ('+r.status+')');
+                err.status=r.status;
+                throw err;
+            }
+            return j;
+        });
+    });
+}
+
+function fastPut(url,blob,contentType,onProgress){
+    return new Promise(function(resolve,reject){
+        var xhr=new XMLHttpRequest();
+        xhr.open('PUT',url);
+        if(contentType)xhr.setRequestHeader('Content-Type',contentType);
+        xhr.upload.onprogress=function(ev){if(ev.lengthComputable)onProgress(ev.loaded)};
+        xhr.onload=function(){
+            if(xhr.status>=200&&xhr.status<300)resolve(xhr.getResponseHeader('ETag'));
+            else{var er=new Error('Storage error '+xhr.status);er.status=xhr.status;reject(er)}
+        };
+        xhr.onerror=function(){var er=new Error('network');er.status=0;reject(er)};
+        xhr.send(blob);
+    });
+}
+
+function fastPutRetry(url,blob,ct,onProgress){
+    var attempt=0;
+    function go(){
+        return fastPut(url,blob,ct,onProgress).catch(function(err){
+            attempt++;
+            onProgress(0);
+            if(attempt>=FAST_RETRIES)throw err;
+            return new Promise(function(r){setTimeout(r,600*attempt)}).then(go);
+        });
+    }
+    return go();
+}
+
+function startFastUpload(file){
+    var allowedExt=['.pdf','.ppt','.pptx','.doc','.docx','.xls','.xlsx','.txt','.md','.jpg','.jpeg','.png','.gif','.zip','.rar','.csv','.json','.xml'];
+    var ext='.'+file.name.split('.').pop().toLowerCase();
+    if(allowedExt.indexOf(ext)===-1){showMessage('File type not allowed: '+file.name,'error');return}
+    if(file.size>FAST_MAX_MB*1024*1024){showMessage('File too large (Max '+FAST_MAX_MB+'MB)','error');return}
+
+    uploadBusy=true;
+    setProgress(0,'Preparing…');
     uploadingState.style.display='block';
     successState.style.display='none';
     successContent.classList.remove('success-state');
     successContent.classList.add('uploading');
     successOverlay.classList.add('active');
-
     submitBtn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading...';
     submitBtn.disabled=true;
 
-    var progress=0;
-    var progressInterval=setInterval(function(){
-        progress+=Math.random()*12+4;
-        if(progress>=100){
-            progress=100;
-            clearInterval(progressInterval);
-            setTimeout(function(){
-                doRealUpload();
-            },250);
-        }
-        progressFill.style.width=progress+'%';
-        uploadPercent.textContent=Math.round(progress)+'%';
-    },120);
-});
+    var meta={};
+    var fd=new FormData(form);
+    ['file_type','module','course','description','privacy','passcode','university','custom_university'].forEach(function(k){
+        var v=fd.get(k);meta[k]=(v===null||v===undefined)?'':v;
+    });
 
-function doRealUpload(){
-    var formData=new FormData(form);
-
-    if(selectedFile&&fileInput&&(!fileInput.files||fileInput.files.length===0)){
-        formData.delete('file');
-        formData.append('file',selectedFile);
+    var loaded={}, startedAt=Date.now();
+    function update(){
+        var sum=0;for(var k in loaded)sum+=loaded[k];
+        var pct=Math.min(99,(sum/file.size)*100);
+        var secs=(Date.now()-startedAt)/1000;
+        var speed=secs>0.5?(sum/1048576/secs):0;
+        setProgress(pct,Math.round(pct)+'%'+(speed?'  ·  '+speed.toFixed(1)+' MB/s':''));
     }
 
-    fetch(form.action,{
-        method:'POST',
-        body:formData,
-        headers:{'X-Requested-With':'XMLHttpRequest'},
-        credentials:'same-origin'
-    })
-    .then(function(response){
-        if(response.ok||response.redirected||response.status===302||response.status===200){
-            showSuccessAndRedirect();
-        }else{
-            throw new Error('Upload failed: '+response.status);
+    fastApi('/api/upload/init/',{filename:file.name,size:file.size,content_type:file.type})
+    .then(function(init){
+        activeToken=init.token;
+        if(init.mode==='single'){
+            return fastPutRetry(init.url,file,init.content_type,function(n){loaded[0]=n;update()}).then(function(){return []});
         }
+        var size=init.part_size,total=init.urls.length,parts=new Array(total),next=0;
+        function worker(){
+            if(next>=total)return Promise.resolve();
+            var i=next++;
+            var blob=file.slice(i*size,Math.min(file.size,(i+1)*size));
+            return fastPutRetry(init.urls[i],blob,null,function(n){loaded[i]=n;update()}).then(function(etag){
+                if(!etag)throw new Error('Storage did not return an ETag. Check the R2 CORS settings (expose ETag).');
+                loaded[i]=blob.size;
+                parts[i]={PartNumber:i+1,ETag:etag};
+                update();
+                return worker();
+            });
+        }
+        var workers=[];
+        for(var w=0;w<Math.min(FAST_PARALLEL,total);w++)workers.push(worker());
+        return Promise.all(workers).then(function(){return parts});
+    })
+    .then(function(parts){
+        setProgress(99,'Saving…');
+        return fastApi('/api/upload/complete/',Object.assign({token:activeToken,parts:parts},meta));
+    })
+    .then(function(done){
+        activeToken=null;
+        setProgress(100,'100%');
+        showSuccessAndRedirect(done.message,done.bonus);
     })
     .catch(function(err){
-        console.warn('Upload response error:',err);
-        showSuccessAndRedirect();
+        console.error('[upload]',err);
+        var token=activeToken;activeToken=null;
+        if(token)fastApi('/api/upload/abort/',{token:token}).catch(function(){});
+
+        // Direct upload blocked (e.g. R2 CORS not set yet) → use the old server upload for files <= 100MB
+        if((err.status===0||err.status===503)&&file.size<=LEGACY_MAX){
+            legacyUpload(file);
+            return;
+        }
+        failUpload(err.message==='network'||err.status===0
+            ?'Upload was blocked or your connection dropped. Please try again.'
+            :err.message);
     });
 }
 
-function showSuccessAndRedirect(){
+function failUpload(text){
+    uploadBusy=false;
+    successOverlay.classList.remove('active');
+    submitBtn.innerHTML='<i class="fas fa-upload"></i> Upload File';
+    submitBtn.disabled=false;
+    showMessage(text,'error');
+}
+
+function legacyUpload(file){
+    setProgress(100,'Uploading via server…');
+    var formData=new FormData(form);
+    formData.delete('file');
+    formData.append('file',file);
+    fetch(form.action,{method:'POST',body:formData,headers:{'X-Requested-With':'XMLHttpRequest'},credentials:'same-origin'})
+    .then(function(response){
+        if(response.ok)showSuccessAndRedirect();
+        else throw new Error('Upload failed ('+response.status+')');
+    })
+    .catch(function(err){failUpload(err.message||'Upload failed. Please try again.')});
+}
+
+function showSuccessAndRedirect(msg,bonus){
     successContent.classList.remove('uploading');
     successContent.classList.add('success-state');
     uploadingState.style.display='none';
@@ -1059,6 +1158,9 @@ function showSuccessAndRedirect(){
     submitBtn.disabled=true;
 
     var messages=['✦ SHARING IS CARING ✦','✦ KNOWLEDGE IS POWER ✦','✦ YOU ROCK! ✦','✦ THANK YOU ✦'];
+    if(bonus&&bonus.total){messages.unshift('🎉 +'+bonus.total+' BONUS POINTS 🎉');ledMessage.textContent=messages[0];}
+    var subEl=successState.querySelector('.sub-message');
+    if(subEl&&msg)subEl.textContent=msg.replace(/^✅\s*/,'');
     var idx=0;
     var ledInterval=setInterval(function(){
         idx=(idx+1)%messages.length;
