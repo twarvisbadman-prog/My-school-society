@@ -1028,7 +1028,7 @@ function fastPut(url,blob,contentType,onProgress){
         xhr.upload.onprogress=function(ev){if(ev.lengthComputable)onProgress(ev.loaded)};
         xhr.onload=function(){
             if(xhr.status>=200&&xhr.status<300)resolve(xhr.getResponseHeader('ETag'));
-            else{var er=new Error('Storage error '+xhr.status);er.status=xhr.status;reject(er)}
+            else{var er=new Error('Storage error '+xhr.status);er.status=xhr.status;er.storage=true;reject(er)}
         };
         xhr.onerror=function(){var er=new Error('network');er.status=0;reject(er)};
         xhr.send(blob);
@@ -1117,7 +1117,7 @@ function startFastUpload(file){
         if(token)fastApi('/api/upload/abort/',{token:token}).catch(function(){});
 
         // Direct upload blocked (e.g. R2 CORS not set yet) → use the old server upload for files <= 100MB
-        if((err.status===0||err.status===503)&&file.size<=LEGACY_MAX){
+        if((err.status===0||err.status===503||err.storage)&&file.size<=LEGACY_MAX){
             legacyUpload(file);
             return;
         }
