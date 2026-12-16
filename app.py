@@ -2474,6 +2474,7 @@ def api_christmas_audio(request):
 # ============================================================
 import chat
 import push
+import fastupload  # direct-to-R2 fast uploads (login optional)
 
 # ============================================================
 # URLS
@@ -2552,6 +2553,9 @@ urlpatterns = [
 
     # MAIN
     path("upload/", upload_view),
+    path("api/upload/init/", fastupload.api_upload_init, name="api_upload_init"),
+    path("api/upload/complete/", fastupload.api_upload_complete, name="api_upload_complete"),
+    path("api/upload/abort/", fastupload.api_upload_abort, name="api_upload_abort"),
     path("browse/", browse_view),
     path("view/<int:id>/", view_file),
     path("download/<int:id>/", download_file),
