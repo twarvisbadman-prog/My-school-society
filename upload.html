@@ -1118,7 +1118,7 @@ function startFastUpload(file){
 
         // Direct upload blocked (e.g. R2 CORS not set yet) → use the old server upload for files <= 100MB
         if((err.status===0||err.status===503||err.storage)&&file.size<=LEGACY_MAX){
-            legacyUpload(file);
+            legacyUpload(file,err);
             return;
         }
         failUpload(err.message==='network'||err.status===0
@@ -1135,7 +1135,7 @@ function failUpload(text){
     showMessage(text,'error');
 }
 
-function legacyUpload(file){
+function legacyUpload(file,directErr){
     setProgress(100,'Uploading via server…');
     var formData=new FormData(form);
     formData.delete('file');
@@ -1143,9 +1143,12 @@ function legacyUpload(file){
     fetch(form.action,{method:'POST',body:formData,headers:{'X-Requested-With':'XMLHttpRequest'},credentials:'same-origin'})
     .then(function(response){
         if(response.ok)showSuccessAndRedirect();
-        else throw new Error('Upload failed ('+response.status+')');
+        else{var er=new Error('Server upload failed ('+response.status+')');er.status=response.status;throw er}
     })
-    .catch(function(err){failUpload(err.message||'Upload failed. Please try again.')});
+    .catch(function(err){
+        var why=directErr?(directErr.message==='network'?'direct upload to storage was blocked (check R2 CORS settings)':'direct upload failed: '+directErr.message):'';
+        failUpload((err.status===413?'The server rejects files this large (413). ':(err.message||'Upload failed. ')+' ')+(why?'Reason: '+why+'.':''));
+    });
 }
 
 function showSuccessAndRedirect(msg,bonus){
