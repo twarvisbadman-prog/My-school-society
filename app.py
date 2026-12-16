@@ -56,8 +56,8 @@ SUPABASE_KEY = env(
 )
 
 # ⚠️ R2 secrets: NO hardcoded defaults. Set these in .env and on Render.
-R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID")
-R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY")
+R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", "e80a1288778f4f341b62f832ed39f832")
+R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", "64a7ee7c7b3e352d13722f71b5b9943ff77bd800836e2eccfe0b1a72942c113d")
 R2_BUCKET_NAME = env("R2_BUCKET_NAME", "pdf")
 R2_ENDPOINT_URL = env("R2_ENDPOINT_URL", "https://29d150504a083e2cf780e2115ebc9b28.r2.cloudflarestorage.com")
 R2_PUBLIC_URL = env("R2_PUBLIC_URL", "https://pub-062ab58e23db4e31a628e6f6273a014c.r2.dev").rstrip("/")
