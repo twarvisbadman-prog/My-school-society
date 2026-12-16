@@ -1,14 +1,11 @@
-# app.py — Student Hub · v6.1 — CHRISTMAS EDITION + PUSH + HARDENED + FAST UPLOAD
-# R2 + Supabase Auth + Gamification + Community + Leaderboard + Notifications + Quiz +
-# Upload Streak + Admin User Mgmt + Chat + Share + Christmas Mode + Web Push
-#
-# ⚠️  All public/JSON error responses are GENERIC. Details are logged server-side only.
+# app.py — Student Hub · Full build (v6) — CHRISTMAS EDITION + PUSH
+# R2 + Supabase Auth + Gamification + Community + Leaderboard + Notifications + Quiz + Upload Streak
+# + Admin User Mgmt + Chat + Share + Christmas Mode + Web Push (followers notified on public uploads)
 import os
 import uuid
 import json
 import re
 import time
-import traceback
 import threading
 import requests
 from urllib.parse import quote as url_quote
@@ -25,8 +22,8 @@ from supabase import create_client, Client
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
-from boto3.s3.transfer import TransferConfig
 
+# ── Quiz engine (separate module) ──
 import quiz as quiz_engine
 
 # ============================================================
@@ -38,6 +35,7 @@ try:
     env_path = Path(__file__).parent / '.env'
     if env_path.exists():
         load_dotenv(env_path)
+        print("✅ Loaded .env file")
 except ImportError:
     pass
 
@@ -46,39 +44,34 @@ def env(key, default=""):
     return val if val else default
 
 # ============================================================
-# PRIVATE LOGGING (never sent to clients)
-# ============================================================
-def _log(tag, msg, exc=None):
-    """Server-side-only diagnostics. NEVER return this to a client."""
-    try:
-        print(f"[{tag}] {msg}")
-        if exc is not None and DEBUG:
-            traceback.print_exception(type(exc), exc, exc.__traceback__)
-    except Exception:
-        pass
-
-# ============================================================
 # CONFIGURATION
 # ============================================================
 SECRET_KEY = env("SECRET_KEY", "django-insecure-twarvis-school-key-2024")
 DEBUG = env("DEBUG", "False").lower() == "true"
 
-SUPABASE_URL = env("SUPABASE_URL", "")
-SUPABASE_KEY = env("SUPABASE_KEY", "")
+SUPABASE_URL = env("SUPABASE_URL", "https://hnszltswipxiqurkwydm.supabase.co")
+SUPABASE_KEY = env(
+    "SUPABASE_KEY",
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhuc3psdHN3aXB4aXF1cmt3eWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NTEyODcsImV4cCI6MjA5MzEyNzI4N30.JsSgMXE9JMqJAAZd-riwrr-D-5MURL6WCfuNTrAtoWU"
+)
 
+# ⚠️ R2 secrets: NO hardcoded defaults. Set these in .env and on Render.
 R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID")
 R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY")
 R2_BUCKET_NAME = env("R2_BUCKET_NAME", "pdf")
-R2_ENDPOINT_URL = env("R2_ENDPOINT_URL")
-R2_PUBLIC_URL = env("R2_PUBLIC_URL", "").rstrip("/")
+R2_ENDPOINT_URL = env("R2_ENDPOINT_URL", "https://29d150504a083e2cf780e2115ebc9b28.r2.cloudflarestorage.com")
+R2_PUBLIC_URL = env("R2_PUBLIC_URL", "https://pub-062ab58e23db4e31a628e6f6273a014c.r2.dev").rstrip("/")
 
 SECRET_ADMIN_PATH = env("SECRET_ADMIN_PATH", "admin-portal-twarvis-9x7k2m4p8q3z5w6v")
 ADMIN = True
 
 CHAT_ADMIN_EMAILS = [e.strip().lower() for e in env("CHAT_ADMIN_EMAILS", "").split(",") if e.strip()]
 
+# ⭐ CHRISTMAS MODE
 CHRISTMAS_MODE = env("CHRISTMAS_MODE", "true").lower() == "true"
 CHRISTMAS_AUDIO_FILE = env("CHRISTMAS_AUDIO_FILE", "chrismax.mp3")
+# Optional: full URL of the song hosted on a CDN (e.g. your R2 bucket).
+# Recommended on Vercel, where function responses are limited to ~4.5 MB.
 CHRISTMAS_AUDIO_URL = env("CHRISTMAS_AUDIO_URL")
 
 _allowed = env("ALLOWED_HOSTS", "*")
@@ -87,33 +80,26 @@ ALLOWED_HOSTS = [h.strip() for h in _allowed.split(",") if h.strip()]
 _csrf = env("CSRF_TRUSTED_ORIGINS", "https://*.onrender.com,https://*.vercel.app,http://localhost:8000")
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf.split(",") if o.strip()]
 
-# ── Upload tuning ──
-MAX_UPLOAD_BYTES = int(env("MAX_UPLOAD_MB", "200")) * 1024 * 1024
-MULTIPART_THRESHOLD = 8 * 1024 * 1024
-MULTIPART_CHUNKSIZE = 16 * 1024 * 1024
-MAX_CONCURRENCY = 4
-
 # ============================================================
-# GENERIC USER-FACING MESSAGES
+# SANITY CHECK
 # ============================================================
-MSG_UPLOAD_FAILED   = "Upload failed. Please try again."
-MSG_GENERIC_FAIL    = "Something went wrong. Please try again."
-MSG_NOT_FOUND       = "Not found."
-MSG_ACCESS_DENIED   = "Access denied."
-MSG_LOGIN_REQUIRED  = "Please log in first."
-MSG_INVALID_REQUEST = "Invalid request."
-MSG_TOO_LARGE       = f"File is too large. Maximum is {MAX_UPLOAD_BYTES // (1024*1024)} MB."
-MSG_BAD_FILE_TYPE   = "This file type is not allowed."
-
-# ============================================================
-# SANITY CHECK (server-side only)
-# ============================================================
-_log("boot", "STUDENT HUB — v6.1 CHRISTMAS EDITION + PUSH + HARDENED")
-_log("boot", f"Quiz bank: {quiz_engine.total_questions()} questions loaded")
-_log("boot", f"Christmas: {'ON' if CHRISTMAS_MODE else 'OFF'}")
+print("=" * 60)
+print("🚀 STUDENT HUB — v6 CHRISTMAS EDITION + PUSH")
+print("=" * 60)
+print(f"📡 Supabase URL:  {SUPABASE_URL[:50]}")
+print(f"🔑 Supabase Key:  {'✅ VALID JWT' if SUPABASE_KEY.startswith('eyJ') else '❌ INVALID'}")
+print(f"☁️  R2 Bucket:    {R2_BUCKET_NAME}")
+print(f"🔐 Admin URL:     /{SECRET_ADMIN_PATH}/")
+print(f"🧠 Quiz bank:     {quiz_engine.total_questions()} questions loaded")
+print(f"💬 Chat:          /chat/  (24h auto-delete)")
+print(f"📤 Share API:     /api/share/<id>/")
+print(f"🎄 Christmas:     {'✅ ON' if CHRISTMAS_MODE else '❌ OFF'} (audio: {CHRISTMAS_AUDIO_FILE})")
+print(f"🔔 Push:          {'✅ VAPID keys set' if env('VAPID_PRIVATE_KEY') and env('VAPID_PUBLIC_KEY') else '⚠️  VAPID keys missing'}")
+print(f"🐛 Debug:         {DEBUG}")
+print("=" * 60)
 
 if not SUPABASE_KEY.startswith("eyJ"):
-    raise SystemExit("SUPABASE_KEY missing or invalid")
+    raise SystemExit("❌ FATAL: SUPABASE_KEY is invalid!")
 
 # ============================================================
 # DJANGO SETTINGS
@@ -154,12 +140,6 @@ if not settings.configured:
         SESSION_COOKIE_HTTPONLY=True,
         CSRF_COOKIE_SAMESITE="Lax",
         CSRF_COOKIE_HTTPONLY=False,
-
-        # ── Upload tuning ──
-        FILE_UPLOAD_MAX_MEMORY_SIZE=5 * 1024 * 1024,
-        DATA_UPLOAD_MAX_MEMORY_SIZE=None,
-        FILE_UPLOAD_PERMISSIONS=0o644,
-        FILE_UPLOAD_TEMP_DIR=None,
     )
 
 # ============================================================
@@ -167,13 +147,13 @@ if not settings.configured:
 # ============================================================
 try:
     supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
-    _log("supabase", "connected")
+    print("✅ Supabase connected!")
 except Exception as e:
-    _log("supabase", "connection failed", e)
+    print(f"❌ Supabase connection FAILED: {e}")
     raise SystemExit(1)
 
 # ============================================================
-# CLOUDFLARE R2 (tuned for large streaming uploads)
+# CLOUDFLARE R2
 # ============================================================
 r2_client = None
 try:
@@ -183,30 +163,16 @@ try:
             endpoint_url=R2_ENDPOINT_URL,
             aws_access_key_id=R2_ACCESS_KEY_ID,
             aws_secret_access_key=R2_SECRET_ACCESS_KEY,
-            config=Config(
-                signature_version="s3v4",
-                max_pool_connections=50,
-                retries={"max_attempts": 3, "mode": "adaptive"},
-                s3={
-                    "use_accelerate_endpoint": False,
-                    "payload_signing_enabled": False,
-                },
-            ),
+            config=Config(signature_version="s3v4", max_pool_connections=25,
+                          retries={"max_attempts": 2, "mode": "standard"}),
             region_name="auto",
         )
-        _log("r2", "client initialized")
+        print("✅ Cloudflare R2 client initialized!")
     else:
-        _log("r2", "credentials missing — uploads will fail")
+        print("⚠️  R2 credentials missing — set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (uploads will fail)")
 except Exception as e:
-    _log("r2", "client init failed", e)
+    print(f"⚠️  R2 client init failed: {e}")
     r2_client = None
-
-R2_TRANSFER_CFG = TransferConfig(
-    multipart_threshold=MULTIPART_THRESHOLD,
-    multipart_chunksize=MULTIPART_CHUNKSIZE,
-    max_concurrency=MAX_CONCURRENCY,
-    use_threads=True,
-)
 
 # ============================================================
 # IN-PROCESS CACHES
@@ -225,8 +191,9 @@ _LEADERBOARD_TTL = 10
 _community_cache = {"data": None, "ts": 0}
 _COMMUNITY_TTL = 10
 
+# ⭐ Christmas cache
 _christmas_cache = {"data": None, "ts": 0}
-_CHRISTMAS_TTL = 300
+_CHRISTMAS_TTL = 300  # 5 minutes
 
 
 def _cache_get(cache, key):
@@ -287,7 +254,7 @@ class SessionMiddleware(MiddlewareMixin):
                         _cache_set(_user_cache, cache_key, user, _USER_CACHE_TTL)
                     return
             except Exception as e:
-                _log("session", "access token invalid", e)
+                print(f"[session] access token invalid: {e}")
 
         if refresh:
             try:
@@ -302,7 +269,7 @@ class SessionMiddleware(MiddlewareMixin):
                         _cache_set(_user_cache, sess.session.access_token[-24:],
                                    request.current_user, _USER_CACHE_TTL)
             except Exception as e:
-                _log("session", "refresh failed", e)
+                print(f"[session] refresh failed: {e}")
 
     def process_response(self, request, response):
         try:
@@ -313,7 +280,7 @@ class SessionMiddleware(MiddlewareMixin):
                 response.set_cookie("sb-refresh-token", cookies["refresh_token"],
                                     httponly=True, max_age=60*60*24*30, samesite="Lax")
         except Exception as e:
-            _log("session", "cookie set failed", e)
+            print(f"[session] cookie set failed: {e}")
         return response
 
     @staticmethod
@@ -326,6 +293,7 @@ class SessionMiddleware(MiddlewareMixin):
             if not profile_data:
                 profile_data = SessionMiddleware._create_profile(user)
                 if profile_data:
+                    print(f"[session] ✅ Created profile for {user.email}")
                     try:
                         update_streak(user.id)
                     except Exception:
@@ -336,8 +304,9 @@ class SessionMiddleware(MiddlewareMixin):
                     try:
                         supabase.table("users").update({"username": new_username}).eq("id", user.id).execute()
                         profile_data["username"] = new_username
+                        print(f"[session] ✅ Fixed username for {user.email} → @{new_username}")
                     except Exception as e:
-                        _log("session", "username fix failed", e)
+                        print(f"[session] ❌ username fix failed: {e}")
 
                 meta = getattr(user, "user_metadata", None) or {}
                 updates = {}
@@ -352,9 +321,9 @@ class SessionMiddleware(MiddlewareMixin):
                         supabase.table("users").update(updates).eq("id", user.id).execute()
                         profile_data.update(updates)
                     except Exception as e:
-                        _log("session", "field update failed", e)
+                        print(f"[session] ⚠️ Failed to update fields: {e}")
         except Exception as e:
-            _log("session", "_build_user error", e)
+            print(f"[session] _build_user error: {e}")
 
         return {"id": user.id, "email": user.email, "profile": profile_data, "token": token}
 
@@ -395,7 +364,7 @@ class SessionMiddleware(MiddlewareMixin):
             p = supabase.table("users").select("*").eq("id", user.id).execute()
             return p.data[0] if p.data else None
         except Exception as e:
-            _log("session", "_create_profile error", e)
+            print(f"[session] _create_profile error: {e}")
             try:
                 p = supabase.table("users").select("*").eq("id", user.id).execute()
                 return p.data[0] if p.data else None
@@ -540,10 +509,10 @@ def award_points(user_id, action, points, reference_id=None):
                 "points": int(points), "reference_id": reference_id,
             }).execute()
         except Exception as log_err:
-            _log("award_points", "log failed", log_err)
+            print(f"[award_points] log failed: {log_err}")
         invalidate_user_cache(user_id=user_id)
     except Exception as e:
-        _log("award_points", "error", e)
+        print(f"[award_points] {e}")
 
 
 def update_streak(user_id, force=False):
@@ -605,7 +574,7 @@ def update_streak(user_id, force=False):
             except Exception:
                 pass
     except Exception as e:
-        _log("update_streak", "error", e)
+        print(f"[update_streak] {e}")
 
 # ============================================================
 # FORMS
@@ -640,24 +609,20 @@ class EditForm(forms.Form):
 # R2 HELPERS
 # ============================================================
 def upload_to_r2(file_obj, key, content_type="application/octet-stream"):
-    """Stream a Django UploadedFile to R2. Multipart for large files, 4x parallel."""
     if not r2_client:
-        _log("r2", "client unavailable")
         return None
     try:
         file_obj.seek(0)
-        size = getattr(file_obj, "size", None)
-        r2_client.upload_fileobj(
-            file_obj, R2_BUCKET_NAME, key,
-            ExtraArgs={"ContentType": content_type, "CacheControl": "max-age=86400"},
-            Config=R2_TRANSFER_CFG,
-        )
-        return get_r2_public_url(key)
+        r2_client.upload_fileobj(file_obj, R2_BUCKET_NAME, key,
+            ExtraArgs={"ContentType": content_type, "CacheControl": "max-age=86400"})
+        url = f"{R2_PUBLIC_URL}/{key}"
+        print(f"✅ Uploaded to R2: {url}")
+        return url
     except ClientError as e:
-        _log("r2", f"upload failed ({key})", e)
+        print(f"❌ R2 upload failed: {e}")
         return None
     except Exception as e:
-        _log("r2", f"upload exception ({key})", e)
+        print(f"❌ R2 upload exception: {e}")
         return None
 
 
@@ -668,7 +633,7 @@ def delete_from_r2(key):
         r2_client.delete_object(Bucket=R2_BUCKET_NAME, Key=key)
         return True
     except ClientError as e:
-        _log("r2", f"delete failed ({key})", e)
+        print(f"❌ R2 delete failed: {e}")
         return False
 
 
@@ -683,7 +648,7 @@ def get_r2_file_bytes(key):
         response = r2_client.get_object(Bucket=R2_BUCKET_NAME, Key=key)
         return response["Body"].read()
     except ClientError as e:
-        _log("r2", f"download failed ({key})", e)
+        print(f"❌ R2 download failed: {e}")
         return None
 
 # ============================================================
@@ -719,6 +684,7 @@ def can_view_inline(filename):
     return ext in ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg', '.txt', '.md', '.csv']
 
 
+# ─── BATCHED NOTES FETCH ───
 def _enrich_notes_batch(notes, current_user_id=None):
     if not notes:
         return notes
@@ -734,7 +700,7 @@ def _enrich_notes_batch(notes, current_user_id=None):
             if current_user_id and str(l.get("user_id")) == str(current_user_id):
                 user_liked.add(nid)
     except Exception as e:
-        _log("notes_batch", "likes fetch failed", e)
+        print(f"[_enrich_notes_batch] {e}")
 
     for note in notes:
         note["original_filename"] = note.get("original_filename", note.get("filename", ""))
@@ -754,7 +720,7 @@ def get_all_notes(current_user_id=None):
         response = supabase.table("notes").select("*").order("uploaded_at", desc=True).execute()
         return _enrich_notes_batch(response.data or [], current_user_id)
     except Exception as e:
-        _log("notes", "fetch all failed", e)
+        print(f"[get_all_notes] {e}")
         return []
 
 
@@ -765,7 +731,7 @@ def search_notes(query, current_user_id=None):
         ).order("uploaded_at", desc=True).execute()
         return _enrich_notes_batch(response.data or [], current_user_id)
     except Exception as e:
-        _log("notes", "search failed", e)
+        print(f"[search_notes] {e}")
         return get_all_notes(current_user_id)
 
 # ============================================================
@@ -842,6 +808,7 @@ def get_passcode_html(file_id, filename, error=None):
 # SERVE FILES
 # ============================================================
 def _serve_with_range(request, file_path, content_type, cache="public, max-age=2592000"):
+    """Serve a file with HTTP Range support (needed for audio on iPhone/Safari)."""
     size = os.path.getsize(file_path)
     rng = (request.META.get("HTTP_RANGE") or "").strip()
     m = re.match(r"bytes=(\d*)-(\d*)$", rng) if rng else None
@@ -854,6 +821,8 @@ def _serve_with_range(request, file_path, content_type, cache="public, max-age=2
                 start = max(size - int(m.group(2)), 0)
                 end = size - 1
             end = min(end, size - 1)
+            # Vercel functions cap responses at ~4.5 MB: send audio in <=3 MB chunks
+            # (browsers simply request the next range as the song plays).
             end = min(end, start + 3_000_000 - 1)
             if start > end or start >= size:
                 resp = HttpResponse(status=416)
@@ -875,10 +844,10 @@ def _serve_with_range(request, file_path, content_type, cache="public, max-age=2
 def serve_root_file(request, filename):
     safe_name = os.path.basename(filename)
     if safe_name != filename or ".." in safe_name or safe_name.startswith("."):
-        return HttpResponse(MSG_NOT_FOUND, status=404)
+        return HttpResponse("Not found", status=404)
     file_path = os.path.join(BASE_DIR, safe_name)
     if not os.path.exists(file_path):
-        return HttpResponse(MSG_NOT_FOUND, status=404)
+        return HttpResponse("Not found", status=404)
     ext = os.path.splitext(safe_name)[1].lower()
     content_types = {
         ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -899,25 +868,28 @@ def serve_root_file(request, filename):
         if ext in (".html", ".htm"):
             response["Content-Disposition"] = "inline"
             response["Cache-Control"] = "public, max-age=300"
+        elif ext in (".mp3", ".wav"):
+            response["Cache-Control"] = "public, max-age=2592000"
+            response["Accept-Ranges"] = "bytes"
         else:
             response["Cache-Control"] = "public, max-age=2592000"
         return response
     except Exception as e:
-        _log("serve", f"root file error ({safe_name})", e)
+        print(f"Error serving {safe_name}: {e}")
         return HttpResponse("Error", status=500)
 
 
 def serve_subfolder_file(request, subpath):
     safe_subpath = os.path.normpath(subpath).replace("\\", "/")
     if safe_subpath.startswith("..") or safe_subpath.startswith("/") or ".." in safe_subpath.split("/"):
-        return HttpResponse(MSG_NOT_FOUND, status=404)
+        return HttpResponse("Not found", status=404)
     file_path = os.path.join(BASE_DIR, safe_subpath)
     real_path = os.path.realpath(file_path)
     real_base = os.path.realpath(BASE_DIR)
     if not real_path.startswith(real_base):
-        return HttpResponse(MSG_NOT_FOUND, status=404)
+        return HttpResponse("Not found", status=404)
     if not os.path.exists(real_path) or os.path.isdir(real_path):
-        return HttpResponse(MSG_NOT_FOUND, status=404)
+        return HttpResponse("Not found", status=404)
     ext = os.path.splitext(real_path)[1].lower()
     content_types = {".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8",
                      ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8",
@@ -940,7 +912,7 @@ def serve_subfolder_file(request, subpath):
             response["Cache-Control"] = "public, max-age=2592000"
         return response
     except Exception as e:
-        _log("serve", f"subfolder error ({safe_subpath})", e)
+        print(f"Error serving {safe_subpath}: {e}")
         return HttpResponse("Error", status=500)
 
 
@@ -953,8 +925,8 @@ def favicon_view(request):
             response = HttpResponse(data, content_type="image/png")
             response["Cache-Control"] = "public, max-age=2592000"
             return response
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"Favicon error: {e}")
     return HttpResponse(status=204)
 
 # ============================================================
@@ -985,7 +957,7 @@ def login_view(request):
                                 httponly=True, max_age=60*60*24*30, samesite="Lax")
             return response
         except Exception as e:
-            _log("login", "sign-in failed", e)
+            print(f"[login] {e}")
             return render(request, "login.html", {
                 "error": "Invalid email or password.",
                 "supabase_url": SUPABASE_URL, "supabase_anon": SUPABASE_KEY,
@@ -1019,14 +991,11 @@ def signup_view(request):
                 "supabase_url": SUPABASE_URL, "supabase_anon": SUPABASE_KEY,
             })
         except Exception as e:
-            _log("signup", "sign-up failed", e)
-            err = str(e).lower()
-            if "already" in err:
-                err_msg = "This email is already registered. Try logging in."
-            else:
-                err_msg = "Could not create account. Please try again."
+            err = str(e)
+            if "already registered" in err.lower() or "already exists" in err.lower():
+                err = "This email is already registered. Try logging in."
             return render(request, "signup.html", {
-                "error": err_msg,
+                "error": err,
                 "supabase_url": SUPABASE_URL, "supabase_anon": SUPABASE_KEY,
             })
     return render(request, "signup.html", {"supabase_url": SUPABASE_URL, "supabase_anon": SUPABASE_KEY})
@@ -1056,7 +1025,7 @@ def forgot_password_view(request):
             supabase.auth.reset_password_email(
                 email, {"redirect_to": f"{request.scheme}://{request.get_host()}/reset-password/"})
         except Exception as e:
-            _log("forgot_password", "reset email failed", e)
+            print(f"[forgot_password] {e}")
         return render(request, "forgot_password.html", {
             "message": "If that email is registered, we've sent a reset link. Check your inbox.",
         })
@@ -1074,8 +1043,7 @@ def dashboard_view(request):
     try:
         uploads = supabase.table("notes").select("*").eq("uploader_id", str(me["id"])) \
             .order("uploaded_at", desc=True).execute().data or []
-    except Exception as e:
-        _log("dashboard", "uploads fetch failed", e)
+    except Exception:
         uploads = []
     today = date.today().isoformat()
     try:
@@ -1094,14 +1062,13 @@ def profile_view(request, username):
     try:
         row = supabase.table("users").select("*").eq("username", username).execute()
         if not row.data:
-            return HttpResponse(MSG_NOT_FOUND, status=404)
+            return HttpResponse("User not found", status=404)
         profile = row.data[0]
 
         try:
             uploads = supabase.table("notes").select("*").eq("uploader_id", str(profile["id"])) \
                 .order("uploaded_at", desc=True).limit(20).execute().data or []
-        except Exception as e:
-            _log("profile", "uploads fetch failed", e)
+        except Exception:
             uploads = []
 
         try:
@@ -1147,8 +1114,7 @@ def profile_view(request, username):
         })
         return render(request, "profile.html", ctx)
     except Exception as e:
-        _log("profile", "render failed", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Error: {e}", status=500)
 
 
 def leaderboard_view(request):
@@ -1172,7 +1138,7 @@ def leaderboard_view(request):
                     for l in leaders:
                         l["followers_count"] = counts.get(str(l["id"]), 0)
                 except Exception as fe:
-                    _log("leaderboard", "followers fallback failed", fe)
+                    print(f"[leaderboard] followers fallback failed: {fe}")
                     for l in leaders:
                         l.setdefault("followers_count", 0)
             for l in leaders:
@@ -1182,7 +1148,7 @@ def leaderboard_view(request):
                 l.setdefault("followers_count", 0)
                 l.setdefault("points", 0)
         except Exception as e:
-            _log("leaderboard", "view failed", e)
+            print(f"[leaderboard] view failed: {e}")
             try:
                 rows = supabase.table("users").select(
                     "id, username, full_name, avatar_url, university, points, current_streak, "
@@ -1205,7 +1171,7 @@ def leaderboard_view(request):
                     u.setdefault("current_streak", 0)
                     leaders.append(u)
             except Exception as e2:
-                _log("leaderboard", "fallback failed", e2)
+                print(f"[leaderboard] fallback failed: {e2}")
                 leaders = []
         _leaderboard_cache["data"] = leaders
         _leaderboard_cache["ts"] = now
@@ -1226,7 +1192,7 @@ def community_view(request):
             ).not_.is_("username", "null").order("points", desc=True).limit(200).execute()
             users = rows.data or []
         except Exception as e:
-            _log("community", "fetch failed", e)
+            print(f"[community] {e}")
             users = []
         _community_cache["data"] = [dict(u) for u in users]
         _community_cache["ts"] = now
@@ -1264,11 +1230,6 @@ def upload_view(request):
     error = None
 
     if request.method == "POST":
-        if request.FILES.get("file") and request.FILES["file"].size > MAX_UPLOAD_BYTES:
-            ctx = build_view_context(request)
-            ctx.update({"form": UploadForm(), "message": None, "error": MSG_TOO_LARGE, "bonus_token": None})
-            return render(request, "upload.html", ctx)
-
         form = UploadForm(request.POST, request.FILES)
         if form.is_valid():
             try:
@@ -1276,7 +1237,7 @@ def upload_view(request):
                 ext = os.path.splitext(file.name)[1].lower()
 
                 if ext not in ALLOWED_EXTENSIONS:
-                    error = MSG_BAD_FILE_TYPE
+                    error = "File type not allowed."
                 else:
                     file_type = form.cleaned_data.get("file_type", "notes")
                     module = form.cleaned_data.get("module", "")
@@ -1304,7 +1265,7 @@ def upload_view(request):
                     r2_url = upload_to_r2(file, r2_key, content_type=content_type)
 
                     if not r2_url:
-                        error = MSG_UPLOAD_FAILED
+                        error = "Upload to storage failed. Please try again."
                     else:
                         current_user = get_current_user(request)
                         uploader_id = str(current_user["id"]) if current_user else None
@@ -1322,14 +1283,16 @@ def upload_view(request):
                         if uploader_id:
                             insert_payload["uploader_id"] = uploader_id
                             insert_payload["uploader"] = current_user["email"]
+                            print(f"[upload] 🔗 Note linked to {current_user['email']} ({uploader_id})")
 
+                        # ⭐ capture the new note's id (used by push notifications)
                         new_note_id = None
                         try:
                             ins = supabase.table("notes").insert(insert_payload).execute()
                             new_note_id = ins.data[0]["id"] if ins.data else None
                         except Exception as e:
-                            _log("upload", "db insert failed", e)
-                            error = MSG_UPLOAD_FAILED
+                            print(f"[upload] ❌ Insert failed: {e}")
+                            error = f"Upload failed: {str(e)}"
 
                         if not error:
                             if uploader_id:
@@ -1345,6 +1308,7 @@ def upload_view(request):
                                     pass
                                 update_streak(uploader_id, force=True)
 
+                                # 🔔 Followers get a push + bell entry (public notes only)
                                 if privacy == "public":
                                     push.notify_followers_async(
                                         uploader_id, current_user, module or file.name, course, new_note_id
@@ -1383,7 +1347,7 @@ def upload_view(request):
                                                 "is_read": False,
                                             }).execute()
                                         except Exception as ne:
-                                            _log("upload", "bonus notification failed", ne)
+                                            print(f"[upload] bonus notification failed: {ne}")
 
                                         message = (
                                             f"✅ Uploaded! 🎉 3-note streak hit — "
@@ -1398,15 +1362,16 @@ def upload_view(request):
                                             "total": total_bonus,
                                             "emoji": "🏅",
                                         }
+                                        print(f"[upload] 🎁 3-streak bonus → {uploader_id} (+{total_bonus} pts)")
                                 except Exception as e:
-                                    _log("upload", "streak check failed", e)
+                                    print(f"[upload] streak check failed: {e}")
 
                             if not message:
                                 message = f"✅ {file.name} uploaded successfully!"
                             form = UploadForm()
             except Exception as e:
-                _log("upload", "unhandled error", e)
-                error = MSG_UPLOAD_FAILED
+                error = f"Upload failed: {str(e)}"
+                print(f"❌ ERROR: {error}")
         else:
             error = "Please fill all required fields."
     else:
@@ -1416,151 +1381,6 @@ def upload_view(request):
     ctx.update({"form": form, "message": message, "error": error})
     ctx["bonus_token"] = getattr(request, "_bonus_token", None)
     return render(request, "upload.html", ctx)
-
-
-# ============================================================
-# ⚡ DIRECT-TO-R2 UPLOAD API (new, non-destructive)
-# ============================================================
-@csrf_exempt
-def api_upload_config(request):
-    return JsonResponse({
-        "max_bytes": MAX_UPLOAD_BYTES,
-        "max_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
-        "direct_upload": bool(r2_client),
-        "allowed_extensions": ALLOWED_EXTENSIONS,
-    })
-
-
-@csrf_exempt
-def api_upload_presign(request):
-    me = get_current_user(request)
-    if not me:
-        return JsonResponse({"error": "login_required", "message": MSG_LOGIN_REQUIRED}, status=401)
-    if request.method != "POST":
-        return JsonResponse({"error": "method_not_allowed", "message": MSG_INVALID_REQUEST}, status=405)
-    if not r2_client:
-        return JsonResponse({"error": "unavailable", "message": MSG_UPLOAD_FAILED}, status=503)
-
-    try:
-        body = json.loads(request.body or "{}")
-    except Exception:
-        return JsonResponse({"error": "invalid_request", "message": MSG_INVALID_REQUEST}, status=400)
-
-    filename = (body.get("filename") or "").strip()
-    content_type = (body.get("content_type") or "application/octet-stream").strip()
-    try:
-        size = int(body.get("size") or 0)
-    except Exception:
-        size = 0
-
-    if not filename:
-        return JsonResponse({"error": "invalid_request", "message": MSG_INVALID_REQUEST}, status=400)
-    ext = os.path.splitext(filename)[1].lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        return JsonResponse({"error": "bad_type", "message": MSG_BAD_FILE_TYPE}, status=400)
-    if size > MAX_UPLOAD_BYTES:
-        return JsonResponse({"error": "too_large", "message": MSG_TOO_LARGE}, status=413)
-
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    unique_id = str(uuid.uuid4())[:8]
-    safe_filename = f"{timestamp}_{unique_id}_{filename.replace(' ', '_')}"
-    r2_key = f"notes/{safe_filename}"
-
-    try:
-        url = r2_client.generate_presigned_url(
-            "put_object",
-            Params={"Bucket": R2_BUCKET_NAME, "Key": r2_key, "ContentType": content_type},
-            ExpiresIn=3600,
-        )
-    except Exception as e:
-        _log("presign", "generate failed", e)
-        return JsonResponse({"error": "failed", "message": MSG_UPLOAD_FAILED}, status=500)
-
-    return JsonResponse({
-        "upload_url": url,
-        "r2_key": r2_key,
-        "safe_filename": safe_filename,
-        "public_url": get_r2_public_url(r2_key),
-        "max_bytes": MAX_UPLOAD_BYTES,
-    })
-
-
-@csrf_exempt
-def api_upload_finalize(request):
-    me = get_current_user(request)
-    if not me:
-        return JsonResponse({"error": "login_required", "message": MSG_LOGIN_REQUIRED}, status=401)
-    if request.method != "POST":
-        return JsonResponse({"error": "method_not_allowed", "message": MSG_INVALID_REQUEST}, status=405)
-
-    try:
-        body = json.loads(request.body or "{}")
-    except Exception:
-        return JsonResponse({"error": "invalid_request", "message": MSG_INVALID_REQUEST}, status=400)
-
-    safe_filename = (body.get("safe_filename") or "").strip()
-    original_filename = (body.get("original_filename") or "").strip()
-    if not safe_filename or not original_filename:
-        return JsonResponse({"error": "invalid_request", "message": MSG_INVALID_REQUEST}, status=400)
-
-    if ".." in safe_filename or "/" in safe_filename or "\\" in safe_filename:
-        return JsonResponse({"error": "invalid_request", "message": MSG_INVALID_REQUEST}, status=400)
-
-    r2_key = f"notes/{safe_filename}"
-    try:
-        head = r2_client.head_object(Bucket=R2_BUCKET_NAME, Key=r2_key)
-        file_size = head.get("ContentLength", 0)
-    except Exception as e:
-        _log("finalize", "head failed", e)
-        return JsonResponse({"error": "not_found", "message": MSG_UPLOAD_FAILED}, status=404)
-
-    uploader_id = str(me["id"])
-    privacy = body.get("privacy", "public")
-    insert_payload = {
-        "filename": safe_filename,
-        "original_filename": original_filename,
-        "module": body.get("module", ""),
-        "course": body.get("course", ""),
-        "description": body.get("description", ""),
-        "file_type": body.get("file_type", "notes"),
-        "privacy": privacy,
-        "passcode": body.get("passcode", "") if privacy == "private" else "",
-        "university": body.get("university") or "Not specified",
-        "uploader": me["email"],
-        "uploader_id": uploader_id,
-        "uploaded_at": datetime.now().isoformat(),
-        "file_size": file_size,
-    }
-
-    try:
-        ins = supabase.table("notes").insert(insert_payload).execute()
-        new_note_id = ins.data[0]["id"] if ins.data else None
-    except Exception as e:
-        _log("finalize", "db insert failed", e)
-        return JsonResponse({"error": "failed", "message": MSG_UPLOAD_FAILED}, status=500)
-
-    award_points(uploader_id, "upload", 15, safe_filename)
-    try:
-        u = supabase.table("users").select("uploads_count").eq("id", uploader_id).execute()
-        if u.data:
-            supabase.table("users").update({
-                "uploads_count": (u.data[0].get("uploads_count", 0) or 0) + 1
-            }).eq("id", uploader_id).execute()
-            invalidate_user_cache(user_id=uploader_id)
-    except Exception:
-        pass
-    update_streak(uploader_id, force=True)
-
-    if privacy == "public":
-        try:
-            push.notify_followers_async(
-                uploader_id, me, body.get("module") or original_filename,
-                body.get("course", ""), new_note_id,
-            )
-        except Exception as e:
-            _log("finalize", "push failed", e)
-
-    return JsonResponse({"success": True, "id": new_note_id})
 
 
 def browse_view(request):
@@ -1598,7 +1418,7 @@ def view_file(request, id):
     try:
         result = supabase.table("notes").select("*").eq("id", id).execute()
         if not result.data:
-            return HttpResponse(MSG_NOT_FOUND, status=404)
+            return HttpResponse("File not found", status=404)
         note = result.data[0]
         if note.get("privacy") == "private":
             correct_passcode = note.get("passcode", "")
@@ -1619,74 +1439,70 @@ def view_file(request, id):
         ctx.update(build_view_context(request))
         return render(request, "view.html", ctx)
     except Exception as e:
-        _log("view_file", "error", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Error: {str(e)}", status=500)
 
 
 def api_text_preview(request, id):
     try:
         result = supabase.table("notes").select("*").eq("id", id).execute()
         if not result.data:
-            return JsonResponse({"error": "not_found", "message": MSG_NOT_FOUND}, status=404)
+            return JsonResponse({"error": "not_found"}, status=404)
         note = result.data[0]
         if note.get("privacy") == "private":
             if request.GET.get("passcode", "") != note.get("passcode", ""):
-                return JsonResponse({"error": "forbidden", "message": MSG_ACCESS_DENIED}, status=403)
+                return JsonResponse({"error": "passcode_required"}, status=403)
         ext = os.path.splitext(note.get("filename", ""))[1].lower()
         if ext not in ['.txt', '.md', '.csv', '.json', '.xml']:
-            return JsonResponse({"error": "not_text", "message": MSG_INVALID_REQUEST}, status=400)
+            return JsonResponse({"error": "not_text"}, status=400)
         file_url = get_r2_public_url(f"notes/{note['filename']}")
         try:
             r = requests.get(file_url, timeout=5)
             if r.status_code == 200:
                 return JsonResponse({"content": r.text[:200000]})
         except Exception as e:
-            _log("text_preview", "fetch failed", e)
-        return JsonResponse({"error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+            print(f"[api_text_preview] fetch failed: {e}")
+        return JsonResponse({"error": "fetch_failed"}, status=500)
     except Exception as e:
-        _log("text_preview", "error", e)
-        return JsonResponse({"error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        return JsonResponse({"error": str(e)}, status=500)
 
 
 def download_file(request, id):
     try:
         result = supabase.table("notes").select("*").eq("id", id).execute()
         if not result.data:
-            return HttpResponse(MSG_NOT_FOUND, status=404)
+            return HttpResponse("File not found", status=404)
         note = result.data[0]
         if note.get("privacy") == "private":
             correct_passcode = note.get("passcode", "")
             get_passcode = request.GET.get("passcode", "")
             if not get_passcode:
-                return HttpResponse(MSG_ACCESS_DENIED, status=403)
+                return HttpResponse("Access Denied. File is private.", status=403)
             if get_passcode != correct_passcode:
-                return HttpResponse(MSG_ACCESS_DENIED, status=403)
+                return HttpResponse("Access Denied. Incorrect passcode.", status=403)
         r2_key = f"notes/{note['filename']}"
         if note.get("privacy", "public") == "public":
             return redirect(get_r2_public_url(r2_key))
         file_data = get_r2_file_bytes(r2_key)
         if file_data is None:
-            return HttpResponse(MSG_NOT_FOUND, status=404)
+            return HttpResponse("File not found in storage", status=404)
         content_type = get_content_type(note["filename"])
         response = HttpResponse(file_data, content_type=content_type)
         response["Content-Disposition"] = f"attachment; filename=\"{note.get('original_filename', note['filename'])}\""
         return response
     except Exception as e:
-        _log("download", "error", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Download failed: {str(e)}", status=500)
 
 
 def delete_file(request, id):
     if not ADMIN:
-        return HttpResponse(MSG_ACCESS_DENIED, status=403)
+        return HttpResponse("Not authorized.", status=403)
     try:
         note = supabase.table("notes").select("*").eq("id", id).execute().data[0]
         delete_from_r2(f"notes/{note['filename']}")
         supabase.table("notes").delete().eq("id", id).execute()
         return redirect(f"/{SECRET_ADMIN_PATH}/")
     except Exception as e:
-        _log("delete_file", "error", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Delete failed: {str(e)}", status=500)
 
 
 def favicon(request):
@@ -1696,58 +1512,56 @@ def favicon(request):
 @csrf_exempt
 def update_passcode(request, id):
     if not ADMIN:
-        return JsonResponse({"success": False, "error": "forbidden", "message": MSG_ACCESS_DENIED}, status=403)
+        return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
-        return JsonResponse({"success": False, "error": "method_not_allowed", "message": MSG_INVALID_REQUEST}, status=405)
+        return JsonResponse({"success": False, "error": "Method not allowed"}, status=405)
     try:
         data = json.loads(request.body)
         new_passcode = data.get("passcode", "").strip()
         if not new_passcode or not new_passcode.isdigit() or len(new_passcode) != 4:
-            return JsonResponse({"success": False, "error": "invalid_request", "message": "Passcode must be exactly 4 digits."})
+            return JsonResponse({"success": False, "error": "Passcode must be exactly 4 digits"})
         check_result = supabase.table("notes").select("*").eq("id", id).execute()
         if not check_result.data:
-            return JsonResponse({"success": False, "error": "not_found", "message": MSG_NOT_FOUND})
+            return JsonResponse({"success": False, "error": "File not found"})
         note = check_result.data[0]
         if note.get("privacy") != "private":
-            return JsonResponse({"success": False, "error": "invalid_request", "message": MSG_INVALID_REQUEST})
+            return JsonResponse({"success": False, "error": "File is not private"})
         supabase.table("notes").update({"passcode": new_passcode}).eq("id", id).execute()
         return JsonResponse({"success": True, "message": "Passcode updated"})
     except Exception as e:
-        _log("update_passcode", "error", e)
-        return JsonResponse({"success": False, "error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 @csrf_exempt
 def update_metadata(request, id):
     if not ADMIN:
-        return JsonResponse({"success": False, "error": "forbidden", "message": MSG_ACCESS_DENIED}, status=403)
+        return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
-        return JsonResponse({"success": False, "error": "method_not_allowed", "message": MSG_INVALID_REQUEST}, status=405)
+        return JsonResponse({"success": False, "error": "Method not allowed"}, status=405)
     try:
         data = json.loads(request.body)
         check_result = supabase.table("notes").select("*").eq("id", id).execute()
         if not check_result.data:
-            return JsonResponse({"success": False, "error": "not_found", "message": MSG_NOT_FOUND})
+            return JsonResponse({"success": False, "error": "File not found"})
         allowed_fields = ["module", "course", "description", "university", "file_type"]
         update_data = {f: str(data[f]).strip() for f in allowed_fields if f in data}
         if not update_data:
-            return JsonResponse({"success": False, "error": "invalid_request", "message": MSG_INVALID_REQUEST})
+            return JsonResponse({"success": False, "error": "No valid fields"})
         if "file_type" in update_data and update_data["file_type"] not in ["notes", "pastpaper"]:
-            return JsonResponse({"success": False, "error": "invalid_request", "message": MSG_INVALID_REQUEST})
+            return JsonResponse({"success": False, "error": "Invalid file_type"})
         supabase.table("notes").update(update_data).eq("id", id).execute()
         return JsonResponse({"success": True, "updated": update_data})
     except Exception as e:
-        _log("update_metadata", "error", e)
-        return JsonResponse({"success": False, "error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 def admin_edit(request, id):
     if not ADMIN:
-        return HttpResponse(MSG_ACCESS_DENIED, status=403)
+        return HttpResponse("Access Denied.", status=403)
     try:
         result = supabase.table("notes").select("*").eq("id", id).execute()
         if not result.data:
-            return HttpResponse(MSG_NOT_FOUND, status=404)
+            return HttpResponse("File not found", status=404)
         note = result.data[0]
         error_message = None
         if request.method == "POST":
@@ -1771,13 +1585,12 @@ def admin_edit(request, id):
         })
         return render(request, "admin_edit.html", {"note": note, "form": form, "error": error_message})
     except Exception as e:
-        _log("admin_edit", "error", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Error: {str(e)}", status=500)
 
 
 def admin_dashboard(request):
     if not ADMIN:
-        return HttpResponse(MSG_ACCESS_DENIED, status=403)
+        return HttpResponse("Access Denied.", status=403)
     all_notes = get_all_notes()
     file_types = {}
     modules = {}
@@ -1811,7 +1624,7 @@ def admin_dashboard(request):
 
 def admin_settings(request):
     if not ADMIN:
-        return HttpResponse(MSG_ACCESS_DENIED, status=403)
+        return HttpResponse("Access Denied.", status=403)
     return render(request, "admin_settings.html", {"secret_admin_path": SECRET_ADMIN_PATH})
 
 # ============================================================
@@ -1819,7 +1632,7 @@ def admin_settings(request):
 # ============================================================
 def admin_users(request):
     if not ADMIN:
-        return HttpResponse(MSG_ACCESS_DENIED, status=403)
+        return HttpResponse("Access Denied.", status=403)
     try:
         users = supabase.table("users").select(
             "id, email, username, full_name, avatar_url, university, points, "
@@ -1827,7 +1640,7 @@ def admin_users(request):
             "quizzes_taken, quizzes_correct, created_at"
         ).order("points", desc=True).execute().data or []
     except Exception as e:
-        _log("admin_users", "fetch failed", e)
+        print(f"[admin_users] {e}")
         users = []
 
     if users:
@@ -1842,7 +1655,7 @@ def admin_users(request):
             for u in users:
                 u["note_count"] = counts.get(str(u["id"]), 0)
         except Exception as e:
-            _log("admin_users", "counts failed", e)
+            print(f"[admin_users] counts failed: {e}")
             for u in users:
                 u["note_count"] = 0
 
@@ -1854,9 +1667,9 @@ def admin_users(request):
 @csrf_exempt
 def admin_user_delete(request, user_id):
     if not ADMIN:
-        return JsonResponse({"success": False, "error": "forbidden", "message": MSG_ACCESS_DENIED}, status=403)
+        return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
-        return JsonResponse({"success": False, "error": "method_not_allowed", "message": MSG_INVALID_REQUEST}, status=405)
+        return JsonResponse({"success": False, "error": "POST only"}, status=405)
     try:
         uid = str(user_id)
         try:
@@ -1868,7 +1681,8 @@ def admin_user_delete(request, user_id):
                     pass
             supabase.table("notes").delete().eq("uploader_id", uid).execute()
         except Exception as e:
-            _log("admin_user_delete", "notes cleanup failed", e)
+            print(f"[admin_user_delete] notes cleanup failed: {e}")
+        # 🔔 also clean push subscriptions
         for table in ["note_likes", "follows", "notifications", "activity_log", "quiz_attempts", "push_subscriptions"]:
             try:
                 if table == "follows":
@@ -1877,25 +1691,26 @@ def admin_user_delete(request, user_id):
                 else:
                     supabase.table(table).delete().eq("user_id", uid).execute()
             except Exception as e:
-                _log("admin_user_delete", f"cleanup {table} failed", e)
+                print(f"[admin_user_delete] cleanup {table} failed: {e}")
         supabase.table("users").delete().eq("id", uid).execute()
         invalidate_user_cache(user_id=uid)
+        print(f"[admin_user_delete] ✅ Deleted user {uid}")
         return JsonResponse({"success": True})
     except Exception as e:
-        _log("admin_user_delete", "fatal", e)
-        return JsonResponse({"success": False, "error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        print(f"[admin_user_delete] FATAL: {e}")
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 def admin_notes_by_owner(request):
     if not ADMIN:
-        return HttpResponse(MSG_ACCESS_DENIED, status=403)
+        return HttpResponse("Access Denied.", status=403)
     try:
         notes = supabase.table("notes").select(
             "id, filename, original_filename, module, course, university, "
             "uploader_id, uploader, uploaded_at, file_size, privacy"
         ).order("uploaded_at", desc=True).execute().data or []
     except Exception as e:
-        _log("admin_notes_by_owner", "fetch failed", e)
+        print(f"[admin_notes_by_owner] {e}")
         notes = []
 
     owner_ids = list({str(n["uploader_id"]) for n in notes if n.get("uploader_id")})
@@ -1908,7 +1723,7 @@ def admin_notes_by_owner(request):
             for o in (r.data or []):
                 owners[str(o["id"])] = o
         except Exception as e:
-            _log("admin_notes_by_owner", "owner batch failed", e)
+            print(f"[admin_notes_by_owner] owner batch failed: {e}")
 
     for n in notes:
         oid = n.get("uploader_id")
@@ -1927,14 +1742,13 @@ def about_view(request):
     try:
         return render(request, "about.html", build_view_context(request))
     except Exception as e:
-        _log("about", "render failed", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"About page error: {e}", status=500)
 
 
 def aboutcreator_view(request):
     path = os.path.join(BASE_DIR, "aboutcreator.html")
     if not os.path.exists(path):
-        return HttpResponse(MSG_NOT_FOUND, status=404)
+        return HttpResponse("About Creator page not found.", status=404)
     try:
         with open(path, "r", encoding="utf-8") as f:
             html = f.read()
@@ -1943,8 +1757,7 @@ def aboutcreator_view(request):
         response["Cache-Control"] = "public, max-age=300"
         return response
     except Exception as e:
-        _log("aboutcreator", "render failed", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"About Creator page error: {e}", status=500)
 
 
 def calculator_view(request):
@@ -1955,16 +1768,14 @@ def hackathon_view(request):
     try:
         return render(request, "hackerthon.html", build_view_context(request))
     except Exception as e:
-        _log("hackathon", "render failed", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Hackathon page error: {e}", status=500)
 
 
 def free_courses_view(request):
     try:
         return render(request, "free_course.html", build_view_context(request))
     except Exception as e:
-        _log("free_courses", "render failed", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Free courses error: {e}", status=500)
 
 
 def _serve_course_index(course_slug):
@@ -1979,8 +1790,7 @@ def _serve_course_index(course_slug):
         response["Cache-Control"] = "public, max-age=300"
         return response
     except Exception as e:
-        _log("free_course", f"course render failed ({course_slug})", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Course '{course_slug}' error: {e}", status=500)
 
 
 def free_course_detail_view(request, course_slug):
@@ -1994,8 +1804,7 @@ def scanner_view(request):
     try:
         return render(request, "scanner.html", build_view_context(request))
     except Exception as e:
-        _log("scanner", "render failed", e)
-        return HttpResponse(MSG_GENERIC_FAIL, status=500)
+        return HttpResponse(f"Scanner error: {e}", status=500)
 
 
 def autoquiz_view(request):
@@ -2008,9 +1817,8 @@ def autoquiz_view(request):
             response["Content-Disposition"] = "inline"
             return response
         except Exception as e:
-            _log("autoquiz", "render failed", e)
-            return HttpResponse(MSG_GENERIC_FAIL, status=500)
-    return HttpResponse(MSG_NOT_FOUND, status=404)
+            return HttpResponse(f"Error loading AutoQuiz: {e}", status=500)
+    return HttpResponse("AutoQuiz page not found.", status=404)
 
 
 def quiz_view(request):
@@ -2033,7 +1841,7 @@ def api_me(request):
 def api_like_note(request, note_id):
     user = get_current_user(request)
     if not user:
-        return JsonResponse({"error": "login_required", "login_required": True, "message": MSG_LOGIN_REQUIRED}, status=401)
+        return JsonResponse({"error": "login_required", "login_required": True}, status=401)
 
     my_id = str(user["id"])
     note_id_str = str(note_id)
@@ -2064,7 +1872,7 @@ def api_like_note(request, note_id):
                 if owner_id:
                     owner_id = str(owner_id)
         except Exception as e:
-            _log("like", "note fetch failed", e)
+            print(f"[like] note fetch failed: {e}")
 
         existing = supabase.table("note_likes").select("id") \
             .eq("user_id", my_id).eq("note_id", note_id_str).execute()
@@ -2083,7 +1891,7 @@ def api_like_note(request, note_id):
                         }).eq("id", owner_id).execute()
                         invalidate_user_cache(user_id=owner_id)
                 except Exception as e:
-                    _log("like", "decrement failed", e)
+                    print(f"[like] decrement failed: {e}")
         else:
             supabase.table("note_likes").insert({
                 "user_id": my_id, "note_id": note_id_str,
@@ -2124,9 +1932,11 @@ def api_like_note(request, note_id):
                                 "is_read": False,
                             }).execute()
                         except Exception as ne:
-                            _log("like", "notification failed", ne)
+                            print(f"[like] notification failed: {ne}")
+
+                        print(f"[like] ⭐ Owner {owner_id} +2 pts ({cur_points}→{new_points}), likes {cur_likes}→{new_likes}")
                 except Exception as e:
-                    _log("like", "owner credit failed", e)
+                    print(f"[like] owner credit failed: {e}")
 
             award_points(my_id, "like_given", 1, note_id_str)
 
@@ -2149,19 +1959,19 @@ def api_like_note(request, note_id):
             "owner_credited": bool(owner_id and owner_id != my_id),
         })
     except Exception as e:
-        _log("like", "fatal", e)
-        return JsonResponse({"error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        print(f"[api_like_note] FATAL: {e}")
+        return JsonResponse({"error": str(e)}, status=500)
 
 
 @csrf_exempt
 def api_follow_user(request, user_id):
     me = get_current_user(request)
     if not me:
-        return JsonResponse({"error": "login_required", "login_required": True, "message": MSG_LOGIN_REQUIRED}, status=401)
+        return JsonResponse({"error": "login_required", "login_required": True}, status=401)
     target_user_id = str(user_id)
     my_id = str(me["id"])
     if my_id == target_user_id:
-        return JsonResponse({"error": "invalid_request", "message": MSG_INVALID_REQUEST}, status=400)
+        return JsonResponse({"error": "cannot_follow_self"}, status=400)
     try:
         existing = supabase.table("follows").select("id") \
             .eq("follower_id", my_id).eq("following_id", target_user_id).execute()
@@ -2195,7 +2005,7 @@ def api_follow_user(request, user_id):
                     "is_read": False,
                 }).execute()
             except Exception as ne:
-                _log("follow", "notification failed", ne)
+                print(f"[follow] notification failed: {ne}")
         try:
             update_streak(my_id)
         except Exception:
@@ -2204,21 +2014,21 @@ def api_follow_user(request, user_id):
         _community_cache["ts"] = 0
         return JsonResponse({"following": bool(following)})
     except Exception as e:
-        _log("follow", "fatal", e)
-        return JsonResponse({"error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        print(f"[api_follow_user] FATAL: {e}")
+        return JsonResponse({"error": str(e)}, status=500)
 
 
 @csrf_exempt
 def api_update_profile(request):
     me = get_current_user(request)
     if not me:
-        return JsonResponse({"error": "login_required", "message": MSG_LOGIN_REQUIRED}, status=401)
+        return JsonResponse({"error": "login_required", "message": "Please log in first."}, status=401)
     if request.method != "POST":
-        return JsonResponse({"error": "method_not_allowed", "message": MSG_INVALID_REQUEST}, status=405)
+        return JsonResponse({"error": "method_not_allowed", "message": "Use POST."}, status=405)
     try:
         body = json.loads(request.body or "{}")
     except Exception:
-        return JsonResponse({"error": "invalid_request", "message": MSG_INVALID_REQUEST}, status=400)
+        return JsonResponse({"error": "invalid_json", "message": "Malformed request body."}, status=400)
 
     my_id = str(me["id"])
     updates = {}
@@ -2227,25 +2037,25 @@ def api_update_profile(request):
     if new_username:
         if not re.match(r"^[a-z0-9_]{3,20}$", new_username):
             return JsonResponse({
-                "error": "invalid_request",
+                "error": "invalid_username",
                 "message": "Username must be 3–20 chars: lowercase letters, numbers, underscore only."
             }, status=400)
         try:
             exists = supabase.table("users").select("id").eq("username", new_username).execute()
             if exists.data and str(exists.data[0]["id"]) != my_id:
                 return JsonResponse({
-                    "error": "invalid_request",
+                    "error": "username_taken",
                     "message": f"@{new_username} is already taken."
                 }, status=400)
         except Exception as e:
-            _log("profile_update", "uniqueness check failed", e)
+            print(f"[api_update_profile] uniqueness check failed: {e}")
         updates["username"] = new_username
 
     new_full_name = (body.get("full_name") or "").strip()
     if new_full_name:
         if len(new_full_name) > 80:
             return JsonResponse({
-                "error": "invalid_request",
+                "error": "invalid_full_name",
                 "message": "Display name must be 80 characters or fewer."
             }, status=400)
         updates["full_name"] = new_full_name
@@ -2254,26 +2064,27 @@ def api_update_profile(request):
     if new_university:
         if len(new_university) > 200:
             return JsonResponse({
-                "error": "invalid_request",
+                "error": "invalid_university",
                 "message": "University must be 200 characters or fewer."
             }, status=400)
         updates["university"] = new_university
 
     if not updates:
         return JsonResponse({
-            "error": "invalid_request",
+            "error": "nothing_to_update",
             "message": "No changes were provided."
         }, status=400)
 
     try:
         supabase.table("users").update(updates).eq("id", my_id).execute()
         invalidate_user_cache(user_id=my_id)
+        print(f"[api_update_profile] ✅ Updated {my_id}: {updates}")
         return JsonResponse({"success": True, "updated": updates})
     except Exception as e:
-        _log("profile_update", "update failed", e)
+        print(f"[api_update_profile] update failed: {e}")
         return JsonResponse({
-            "error": "failed",
-            "message": MSG_GENERIC_FAIL,
+            "error": "update_failed",
+            "message": f"Database error: {str(e)}"
         }, status=500)
 
 # ============================================================
@@ -2307,7 +2118,7 @@ def api_daily_quiz(request):
         return JsonResponse(payload)
 
     if not user:
-        return JsonResponse({"error": "login_required", "login_required": True, "message": MSG_LOGIN_REQUIRED}, status=401)
+        return JsonResponse({"error": "login_required", "login_required": True}, status=401)
 
     try:
         body = json.loads(request.body or "{}")
@@ -2320,7 +2131,7 @@ def api_daily_quiz(request):
         existing = supabase.table("quiz_attempts").select("id") \
             .eq("user_id", my_id).eq("quiz_date", today.isoformat()).execute()
         if existing.data:
-            return JsonResponse({"error": "invalid_request", "message": "You already answered today's quiz."}, status=400)
+            return JsonResponse({"error": "already_answered_today"}, status=400)
 
         is_correct = quiz_engine.is_correct_answer(today_q, answer)
         points = 10 if is_correct else 0
@@ -2351,8 +2162,8 @@ def api_daily_quiz(request):
             "subject": today_q["subject"],
         })
     except Exception as e:
-        _log("quiz", "error", e)
-        return JsonResponse({"error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        print(f"[api_daily_quiz] {e}")
+        return JsonResponse({"error": str(e)}, status=500)
 
 # ============================================================
 # NOTIFICATIONS + FOLLOW LISTS API
@@ -2361,14 +2172,14 @@ def api_daily_quiz(request):
 def api_notifications(request):
     me = get_current_user(request)
     if not me:
-        return JsonResponse({"error": "login_required", "message": MSG_LOGIN_REQUIRED}, status=401)
+        return JsonResponse({"error": "login_required"}, status=401)
     my_id = str(me["id"])
     try:
         r = supabase.table("notifications").select("*").eq("user_id", my_id) \
             .order("created_at", desc=True).limit(30).execute()
         rows = r.data or []
     except Exception as e:
-        _log("notifications", "fetch failed", e)
+        print(f"[api_notifications] {e}")
         return JsonResponse({"notifications": [], "unread_count": 0})
 
     actor_ids = list({str(n["actor_id"]) for n in rows if n.get("actor_id")})
@@ -2380,7 +2191,7 @@ def api_notifications(request):
             for a in (ar.data or []):
                 actors[str(a["id"])] = a
         except Exception as e:
-            _log("notifications", "actor batch failed", e)
+            print(f"[api_notifications] actor batch failed: {e}")
 
     notifications = []
     for n in rows:
@@ -2408,14 +2219,14 @@ def api_notifications(request):
 def api_mark_notifications_read(request):
     me = get_current_user(request)
     if not me:
-        return JsonResponse({"error": "login_required", "message": MSG_LOGIN_REQUIRED}, status=401)
+        return JsonResponse({"error": "login_required"}, status=401)
     my_id = str(me["id"])
     try:
         supabase.table("notifications").update({"is_read": True}).eq("user_id", my_id).execute()
         return JsonResponse({"success": True})
     except Exception as e:
-        _log("notifications", "mark read failed", e)
-        return JsonResponse({"success": False, "error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        print(f"[api_mark_notifications_read] {e}")
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 @csrf_exempt
@@ -2436,7 +2247,7 @@ def _api_follow_list(request, username, mode="followers"):
             return JsonResponse({"users": []})
         target_id = str(row.data[0]["id"])
     except Exception as e:
-        _log("follow_list", "user lookup failed", e)
+        print(f"[follow_list] user lookup failed: {e}")
         return JsonResponse({"users": []})
 
     try:
@@ -2447,7 +2258,7 @@ def _api_follow_list(request, username, mode="followers"):
             r = supabase.table("follows").select("following_id").eq("follower_id", target_id).execute()
             user_ids = [str(x["following_id"]) for x in (r.data or [])]
     except Exception as e:
-        _log("follow_list", "follows fetch failed", e)
+        print(f"[follow_list] follows fetch failed: {e}")
         return JsonResponse({"users": []})
 
     if not user_ids:
@@ -2459,7 +2270,7 @@ def _api_follow_list(request, username, mode="followers"):
         ).in_("id", user_ids).execute()
         users = rows.data or []
     except Exception as e:
-        _log("follow_list", "profiles fetch failed", e)
+        print(f"[follow_list] profiles fetch failed: {e}")
         return JsonResponse({"users": []})
 
     me = get_current_user(request)
@@ -2489,20 +2300,25 @@ def _api_follow_list(request, username, mode="followers"):
     return JsonResponse({"users": users_out})
 
 # ============================================================
-# SHARE API
+# ⭐ SHARE API
 # ============================================================
 @csrf_exempt
 def api_share_info(request, id):
+    """
+    Returns everything the share modal needs:
+    public URLs, WhatsApp links, social links, and copy-paste text.
+    Requires passcode for private notes.
+    """
     try:
         result = supabase.table("notes").select("*").eq("id", id).execute()
         if not result.data:
-            return JsonResponse({"error": "not_found", "message": MSG_NOT_FOUND}, status=404)
+            return JsonResponse({"error": "not_found"}, status=404)
         note = result.data[0]
 
         passcode = request.GET.get("passcode", "")
         if note.get("privacy") == "private":
             if passcode != note.get("passcode", ""):
-                return JsonResponse({"error": "forbidden", "message": MSG_ACCESS_DENIED}, status=403)
+                return JsonResponse({"error": "passcode_required"}, status=403)
 
         scheme = "https" if (request.is_secure() or request.META.get("HTTP_X_FORWARDED_PROTO") == "https") else request.scheme
         host = request.get_host()
@@ -2556,14 +2372,18 @@ def api_share_info(request, id):
             "email_link": email_link,
         })
     except Exception as e:
-        _log("share", "error", e)
-        return JsonResponse({"error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        print(f"[api_share_info] {e}")
+        return JsonResponse({"error": str(e)}, status=500)
 
 # ============================================================
-# CHRISTMAS API
+# ⭐ CHRISTMAS API
 # ============================================================
 @csrf_exempt
 def api_christmas_status(request):
+    """
+    Returns Christmas Mode status + audio file path.
+    Cache for 5 minutes to avoid DB queries.
+    """
     now = time.time()
     if _christmas_cache["data"] is not None and now - _christmas_cache["ts"] < _CHRISTMAS_TTL:
         data = _christmas_cache["data"]
@@ -2594,17 +2414,23 @@ def api_christmas_status(request):
 
 @csrf_exempt
 def api_christmas_toggle(request):
+    """
+    Admin-only: toggle Christmas Mode on/off.
+    POST body: {"active": true/false}
+    """
     if not ADMIN:
-        return JsonResponse({"success": False, "error": "forbidden", "message": MSG_ACCESS_DENIED}, status=403)
+        return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
-        return JsonResponse({"success": False, "error": "method_not_allowed", "message": MSG_INVALID_REQUEST}, status=405)
+        return JsonResponse({"success": False, "error": "POST only"}, status=405)
     try:
         global CHRISTMAS_MODE
         body = json.loads(request.body or "{}")
         new_state = bool(body.get("active", True))
         CHRISTMAS_MODE = new_state
+        # Invalidate cache
         _christmas_cache["data"] = None
         _christmas_cache["ts"] = 0
+        # Persist in .env file (best effort)
         try:
             env_path = os.path.join(BASE_DIR, ".env")
             if os.path.exists(env_path):
@@ -2621,25 +2447,30 @@ def api_christmas_toggle(request):
                 with open(env_path, "w", encoding="utf-8") as f:
                     f.writelines(lines)
         except Exception as e:
-            _log("christmas_toggle", ".env save failed", e)
+            print(f"[christmas_toggle] .env save failed: {e}")
+        print(f"[christmas_toggle] ✅ Christmas Mode → {'ON' if new_state else 'OFF'}")
         return JsonResponse({"success": True, "active": new_state})
     except Exception as e:
-        _log("christmas_toggle", "error", e)
-        return JsonResponse({"success": False, "error": "failed", "message": MSG_GENERIC_FAIL}, status=500)
+        print(f"[christmas_toggle] {e}")
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 def api_christmas_audio(request):
+    """
+    Serve the Christmas audio file directly from BASE_DIR.
+    Falls back to 404 if file is missing.
+    """
     audio_path = os.path.join(BASE_DIR, CHRISTMAS_AUDIO_FILE)
     if not os.path.exists(audio_path):
-        return HttpResponse(MSG_NOT_FOUND, status=404)
+        return HttpResponse("Audio not found", status=404)
     try:
         return _serve_with_range(request, audio_path, get_content_type(CHRISTMAS_AUDIO_FILE))
     except Exception as e:
-        _log("christmas_audio", "error", e)
+        print(f"[christmas_audio] {e}")
         return HttpResponse("Error", status=500)
 
 # ============================================================
-# CHAT + PUSH (imported last — they use helpers above)
+# CHAT + PUSH MODULES (imported last: they use helpers defined above)
 # ============================================================
 import chat
 import push
@@ -2650,22 +2481,27 @@ import push
 urlpatterns = [
     path("", index),
 
+    # AUTH
     path("login/", login_view, name="login"),
     path("signup/", signup_view, name="signup"),
     path("logout/", logout_view, name="logout"),
     path("auth/callback/", oauth_callback, name="oauth_callback"),
 
+    # PASSWORD RESET
     path("forgot-password/", forgot_password_view, name="forgot_password"),
     path("reset-password/", reset_password_view, name="reset_password"),
 
+    # USER
     path("dashboard/", dashboard_view, name="dashboard"),
     path("leaderboard/", leaderboard_view, name="leaderboard"),
     path("community/", community_view, name="community"),
     path("profile/<str:username>/", profile_view, name="profile"),
 
+    # QUIZ
     path("quiz/", quiz_view, name="quiz"),
     path("daily-quiz/", quiz_view, name="daily_quiz_alt"),
 
+    # APIs
     path("api/me/", api_me, name="api_me"),
     path("api/quiz/daily/", api_daily_quiz, name="api_daily_quiz"),
     path("api/like/<int:note_id>/", api_like_note, name="api_like_note"),
@@ -2674,25 +2510,24 @@ urlpatterns = [
     path("api/text/<int:id>/", api_text_preview, name="api_text_preview"),
     path("api/share/<int:id>/", api_share_info, name="api_share_info"),
 
-    # ⚡ direct upload (new)
-    path("api/upload/config/", api_upload_config, name="api_upload_config"),
-    path("api/upload/presign/", api_upload_presign, name="api_upload_presign"),
-    path("api/upload/finalize/", api_upload_finalize, name="api_upload_finalize"),
-
+    # CHRISTMAS APIs
     path("api/christmas/status/", api_christmas_status, name="api_christmas_status"),
     path("api/christmas/toggle/", api_christmas_toggle, name="api_christmas_toggle"),
     path("api/christmas/audio/", api_christmas_audio, name="api_christmas_audio"),
 
+    # 🔔 PUSH NOTIFICATIONS (sw.js must be served from the site root)
     path("sw.js", push.sw_view, name="push_sw"),
     path("api/push/key/", push.api_push_key, name="api_push_key"),
     path("api/push/subscribe/", push.api_push_subscribe, name="api_push_subscribe"),
     path("api/push/unsubscribe/", push.api_push_unsubscribe, name="api_push_unsubscribe"),
 
+    # NOTIFICATIONS + FOLLOW LISTS
     path("api/notifications/", api_notifications, name="api_notifications"),
     path("api/notifications/read/", api_mark_notifications_read, name="api_mark_notifications_read"),
     path("api/followers/<str:username>/", api_list_followers, name="api_list_followers"),
     path("api/following/<str:username>/", api_list_following, name="api_list_following"),
 
+    # CHAT
     path("chat/", chat.chat_view, name="chat"),
     path("api/chat/messages/", chat.api_chat_messages, name="api_chat_messages"),
     path("api/chat/send/", chat.api_chat_send, name="api_chat_send"),
@@ -2701,6 +2536,7 @@ urlpatterns = [
     path("api/chat/admin/pin/", chat.api_chat_admin_pin, name="api_chat_admin_pin"),
     path("api/chat/guest-status/", chat.api_chat_guest_status, name="api_chat_guest_status"),
 
+    # ADMIN
     path(f"{SECRET_ADMIN_PATH}/", admin_dashboard, name="admin_dashboard"),
     path(f"{SECRET_ADMIN_PATH}/settings/", admin_settings, name="admin_settings"),
     path(f"{SECRET_ADMIN_PATH}/users/", admin_users, name="admin_users"),
@@ -2708,11 +2544,13 @@ urlpatterns = [
     path(f"{SECRET_ADMIN_PATH}/notes/", admin_notes_by_owner, name="admin_notes_by_owner"),
     path("admin_edit/<int:id>/", admin_edit, name="admin_edit"),
 
+    # ICONS
     path("apple-touch-icon.png", serve_root_file, {"filename": "apple-touch-icon.png"}, name="apple_icon"),
     path("apple-touch-icon-precomposed.png", serve_root_file, {"filename": "apple-touch-icon.png"}),
     path("favicon.ico", favicon_view, name="favicon"),
     path("favicon.png", favicon_view, name="favicon_png"),
 
+    # MAIN
     path("upload/", upload_view),
     path("browse/", browse_view),
     path("view/<int:id>/", view_file),
@@ -2721,17 +2559,21 @@ urlpatterns = [
     path("update-passcode/<int:id>/", update_passcode, name="update_passcode"),
     path("update-metadata/<int:id>/", update_metadata, name="update_metadata"),
 
+    # ABOUT
     path("about.html", about_view, name="about"),
     path("about/", about_view, name="about_alt"),
 
+    # CALCULATOR
     path("calculator.html", calculator_view),
     path("calculator/", calculator_view, name="calculator"),
 
+    # HACKERTHON
     path("hackerthon.html", hackathon_view),
     path("hackerthon/", hackathon_view, name="hackerthon"),
     path("hackathon.html", hackathon_view),
     path("hackathon/", hackathon_view, name="hackathon"),
 
+    # FREE COURSES
     path("free_course.html", free_courses_view),
     path("free_course/", free_courses_view, name="free_course"),
     path("free_courses.html", free_courses_view),
@@ -2740,17 +2582,21 @@ urlpatterns = [
     path("free_course/<slug:course_slug>/index.html", free_course_detail_view, name="free_course_detail_index"),
     path("free_course/<path:subpath>", serve_subfolder_file, name="free_course_assets"),
 
+    # AUTOQUIZ
     path("autoquiz.html", autoquiz_view, name="autoquiz"),
     path("autoquiz/", autoquiz_view, name="autoquiz_alt"),
 
+    # SCANNER
     path("scanner.html", scanner_view, name="scanner"),
     path("scanner/", scanner_view, name="scanner_alt"),
 
+    # ABOUT CREATOR
     path("aboutcreator.html", aboutcreator_view, name="aboutcreator"),
     path("aboutcreator/", aboutcreator_view, name="aboutcreator_alt"),
     path("about/aboutcreator.html", aboutcreator_view, name="aboutcreator_nested"),
     path("about/aboutcreator/", aboutcreator_view, name="aboutcreator_nested_alt"),
 
+    # ROOT FILE SERVER (must be LAST)
     path("<str:filename>", serve_root_file, name="root_file"),
 ]
 
