@@ -193,7 +193,7 @@ body{min-height:100vh}
 @keyframes bob{50%{transform:translateY(-5px)}}
 .drop-zone h4{font-size:1.05rem;font-weight:800;margin-bottom:2px}
 .drop-zone p{color:var(--text-muted);font-size:.85rem;margin-bottom:16px}
-.drop-zone input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+#id_file{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none;display:block!important;visibility:visible!important}
 .dz-btn{pointer-events:none}
 .hint{display:block;margin-top:12px;color:var(--text-muted);font-size:.76rem;font-weight:600;text-align:center}
 .file-list{margin-top:14px}
@@ -426,8 +426,8 @@ footer .logo-full-img{background:transparent}
           <h4>Tap to choose a file</h4>
           <p>or drag &amp; drop it here</p>
           <span class="btn btn-primary dz-btn"><i class="fas fa-folder-open"></i> Choose file</span>
-          {{ form.file }}
         </div>
+        {{ form.file }}
         <div class="file-list" id="fileList"></div>
         <small class="hint">PDF, PPT, DOC, XLS, TXT, JPG, PNG, ZIP · up to 500 MB</small>
         <div class="step-actions">
@@ -611,6 +611,9 @@ if(dropZone&&fileInput){
   ['dragenter','dragover','dragleave','drop'].forEach(function(n){dropZone.addEventListener(n,function(e){e.preventDefault();e.stopPropagation();});});
   ['dragenter','dragover'].forEach(function(n){dropZone.addEventListener(n,function(){dropZone.classList.add('dragover');});});
   ['dragleave','drop'].forEach(function(n){dropZone.addEventListener(n,function(){dropZone.classList.remove('dragover');});});
+  dropZone.addEventListener('click',function(e){e.preventDefault();fileInput.value='';fileInput.click();});
+  dropZone.setAttribute('role','button');dropZone.setAttribute('tabindex','0');
+  dropZone.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInput.click();}});
   dropZone.addEventListener('drop',function(e){if(e.dataTransfer.files.length)handleFile(e.dataTransfer.files[0]);});
   fileInput.addEventListener('change',function(){
     if(this.files.length){ if(!handleFile(this.files[0])){fileInput.value='';} }
