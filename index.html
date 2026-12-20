@@ -320,8 +320,31 @@ body.xmas .hero-trees{display:block}
 .xmas-popup-content .xmas-signature{color:var(--ink);font-weight:800;margin:16px 0 0}
 .xmas-popup-close{display:block;width:100%;margin-top:20px;padding:12px 20px;border:none;border-radius:999px;background:var(--accent);color:#fff;font:700 .95rem 'Inter',sans-serif;cursor:pointer;transition:background .2s}
 .xmas-popup-close:hover{background:var(--accent-dark)}
-#xmasReopen{position:fixed;right:16px;bottom:84px;z-index:950;width:44px;height:44px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:1.05rem;cursor:pointer;box-shadow:var(--shadow-md)}
+#xmasReopen{position:fixed;left:20px;bottom:76px;z-index:950;width:44px;height:44px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:1.05rem;cursor:pointer;box-shadow:var(--shadow-md)}
 @media(max-width:480px){.xmas-popup-content{padding:26px 20px 20px}.xmas-popup-content h2{font-size:1.35rem}}
+
+/* Support pop-up (strong, blurred background) + floating button */
+#supportPopup{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#supportPopup .xmas-popup-content{max-width:440px;text-align:center;padding:0 0 24px;overflow:hidden;border:none;animation:spIn .35s var(--bounce-soft)}
+@keyframes spIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.sp-head{background:var(--accent);color:#fff;padding:26px 24px 22px}
+.sp-heart{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:#fff;color:#e11d48;display:grid;place-items:center;font-size:1.7rem;animation:spBeat 1.4s ease-in-out infinite}
+@keyframes spBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.14)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+.sp-head h2{color:#fff;font-size:1.65rem;margin:0;line-height:1.2}
+.sp-head .sp-note{color:#fff;font-weight:700;font-size:.95rem;margin:10px 0 0;opacity:.95}
+.sp-body{padding:20px 24px 0}
+.sp-body p{margin-bottom:12px}
+.sp-body p strong{color:var(--ink)}
+.sp-go{display:block;margin-top:18px;padding:15px 20px;border-radius:999px;background:var(--accent);color:#fff;font-weight:800;font-size:1.05rem;text-align:center;box-shadow:0 0 0 0 rgba(46,139,87,.55);animation:spPulse 1.8s ease-out infinite;transition:background .2s}
+.sp-go:hover{background:var(--accent-dark)}
+@keyframes spPulse{0%{box-shadow:0 0 0 0 rgba(46,139,87,.55)}70%,100%{box-shadow:0 0 0 14px rgba(46,139,87,0)}}
+.sp-later{display:block;width:100%;margin-top:8px;padding:10px;border:none;background:none;color:var(--text-muted);font:600 .88rem 'Inter',sans-serif;cursor:pointer}
+.sp-later:hover{color:var(--ink)}
+#supportFab{position:fixed;right:20px;bottom:84px;z-index:900;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:none;border-radius:999px;background:#e11d48;color:#fff;font:800 .85rem 'Inter',sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(225,29,72,.4);animation:fabRing 2.4s ease-out infinite}
+#supportFab i{animation:spBeat 1.4s ease-in-out infinite}
+@keyframes fabRing{0%{box-shadow:0 6px 18px rgba(225,29,72,.4),0 0 0 0 rgba(225,29,72,.5)}70%,100%{box-shadow:0 6px 18px rgba(225,29,72,.4),0 0 0 12px rgba(225,29,72,0)}}
+@media(max-width:480px){#supportFab{padding:10px 14px;font-size:.8rem;right:16px}}
+@media(prefers-reduced-motion:reduce){.sp-heart,#supportFab,#supportFab i,.sp-go{animation:none}}
 </style>
 </head>
 <body>
@@ -332,6 +355,26 @@ body.xmas .hero-trees{display:block}
     <!-- Content populated dynamically by JS -->
   </div>
 </div>
+
+<!-- Support pop-up -->
+<div class="xmas-popup-overlay" id="supportPopup" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+  <div class="xmas-popup-content">
+    <div class="sp-head">
+      <div class="sp-heart"><i class="fas fa-heart"></i></div>
+      <h2 id="spTitle">Help keep Student Hub free</h2>
+      <p class="sp-note">Not a must, but if you're willing 🥺🙏</p>
+    </div>
+    <div class="sp-body">
+      <p>Every note, every past paper &mdash; <strong>free for every student</strong>. But free still has costs: servers and storage.</p>
+      <p>We are moving to our own server with <strong>several terabytes of storage</strong>. Hosting alone is over <strong>$17 a month</strong>, and your contribution decides how fast we get there.</p>
+      <p class="xmas-wish" style="text-align:left;margin:14px 0 0;">Even <strong>TSh 500</strong> helps. Pay in seconds with M-Pesa, Mixx, Airtel Money or Halopesa.</p>
+      <a href="/support/" class="sp-go" id="spGo"><i class="fas fa-heart"></i> Contribute now</a>
+      <button type="button" class="sp-later" id="spLater">Remind me later</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="supportFab" aria-label="Support Student Hub"><i class="fas fa-heart"></i><span>Support us</span></button>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -359,6 +402,7 @@ body.xmas .hero-trees{display:block}
     <a href="/leaderboard/"><span class="sb-left"><i class="fas fa-trophy"></i>Leaderboard</span></a>
     <a href="/community/"><span class="sb-left"><i class="fas fa-users"></i>Community</span></a>
     <a href="/free_course/"><span class="sb-left"><i class="fas fa-graduation-cap"></i>Free Courses</span></a>
+    <a href="/support/"><span class="sb-left"><i class="fas fa-heart"></i>Support Us</span></a>
     <a href="/scanner/" class="sb-new sb-scan"><span class="sb-left"><svg class="sb-ico scan-ico" viewBox="0 0 24 24" aria-hidden="true"><g class="corners"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/></g><line class="scan-line" x1="6" y1="12" x2="18" y2="12"/></svg>Scanner</span><span class="sb-badge">New</span></a>
     <a href="/chat/" class="sb-new sb-chat"><span class="sb-left"><svg class="sb-ico chat-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12z"/><circle class="dot" cx="9" cy="12" r="1.2"/><circle class="dot" cx="12.5" cy="12" r="1.2"/><circle class="dot" cx="16" cy="12" r="1.2"/></svg>Chat with Friends</span><span class="sb-badge live">Live</span></a>
     <a href="/calculator/"><span class="sb-left"><i class="fas fa-calculator"></i>Calculator</span></a>
@@ -463,6 +507,15 @@ body.xmas .hero-trees{display:block}
     </a>
   </section>
 
+  <!-- SUPPORT -->
+  <section class="section-container">
+    <div class="clean-card" style="display:flex;flex-direction:row;align-items:center;gap:20px;max-width:900px;margin:0 auto;padding:22px;flex-wrap:wrap;">
+      <div style="flex-shrink:0;width:56px;height:56px;border-radius:14px;background:var(--accent-light);color:var(--accent);display:grid;place-items:center;font-size:1.4rem;"><i class="fas fa-heart"></i></div>
+      <div class="card-content" style="padding:0;flex:1;min-width:220px;"><h3 style="font-size:1.15rem;">Help keep Student Hub free</h3><p style="margin:4px 0 0;font-size:.9rem;">We are moving to our own server with more storage. Contributions are optional and start from TSh 500.</p></div>
+      <a href="/support/" class="btn-hero primary" style="flex-shrink:0;">Contribute</a>
+    </div>
+  </section>
+
   <!-- ABOUT -->
   <section class="section-container">
     <div class="about-card">
@@ -497,6 +550,7 @@ body.xmas .hero-trees{display:block}
     <div class="footer-inner">
       <img src="/logo.png" alt="Student Hub" class="logo-full-img" style="height:40px;margin-bottom:10px;">
       <p>A free, student-built platform for sharing notes and past papers. Built in Tanzania.</p>
+      <p style="margin-top:10px;font-size:.85rem;"><a href="/support/" style="color:var(--accent);font-weight:700;"><i class="fas fa-heart"></i> Support Student Hub</a></p>
       <p style="font-size:.75rem;margin-top:10px;color:var(--text-muted);">&copy; 2026 Student Hub. All rights reserved.</p>
     </div>
   </footer>
@@ -616,12 +670,36 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sidebar.classList.c
     .catch(function(){ handle(FALLBACK); });
 })();
 
+// 4b. SUPPORT POP-UP — opens fast, "Remind me later" brings it back in an hour; floating button opens it any time
+(function(){
+  var KEY='sh_support_next', HOUR=36e5, WEEK=7*24*HOUR, sp=document.getElementById('supportPopup'), fab=document.getElementById('supportFab');
+  if(!sp) return;
+  function store(ms){ try{localStorage.setItem(KEY,String(Date.now()+ms));}catch(e){} }
+  function due(){ try{ return Date.now()>=(+localStorage.getItem(KEY)||0); }catch(e){ return true; } }
+  function open(){ sp.style.display='flex'; sp.classList.add('active'); document.body.style.overflow='hidden'; }
+  function close(){ sp.classList.remove('active'); sp.style.display='none'; document.body.style.overflow=''; }
+  function later(){ store(HOUR); close(); }
+  document.getElementById('spLater').addEventListener('click',later);
+  document.getElementById('spGo').addEventListener('click',function(){ store(WEEK); });
+  sp.addEventListener('click',function(e){ if(e.target===sp) later(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&sp.classList.contains('active')) later(); });
+  if(fab) fab.addEventListener('click',open);
+  window.__supportOpen=open;
+  if(!due()) return;
+  var tries=0;
+  setTimeout(function wait(){
+    var x=document.getElementById('xmasPopup');
+    if(!(x&&x.classList.contains('active'))){ open(); return; }   // only the greeting can be in front of it
+    if(++tries<60) setTimeout(wait,1000);
+  },1200);
+})();
+
 // 5. TERMS & COOKIES (delayed after Christmas popup)
 document.addEventListener('DOMContentLoaded',function(){
   const tncOverlay=document.getElementById('tncOverlay'), tncAgree=document.getElementById('tncAgree'), tncDecline=document.getElementById('tncDecline');
   const cookieBanner=document.getElementById('cookieBanner'), cookieAccept=document.getElementById('cookieAccept'), cookieDecline=document.getElementById('cookieDecline');
   const tncAccepted=localStorage.getItem('studenthub_tnc_accepted');
-  if(tncAccepted!=='true') setTimeout(()=>{tncOverlay.classList.add('active');document.body.style.overflow='hidden';},5000);
+  if(tncAccepted!=='true') setTimeout(function showTnc(){const sp=document.getElementById('supportPopup'); if(sp&&sp.classList.contains('active')){setTimeout(showTnc,1500);return;} tncOverlay.classList.add('active');document.body.style.overflow='hidden';},5000);
   tncAgree.addEventListener('click',()=>{localStorage.setItem('studenthub_tnc_accepted','true');tncOverlay.classList.remove('active');document.body.style.overflow='';checkCookies();});
   tncDecline.addEventListener('click',()=>{alert('You must accept the Terms & Conditions to use Student Hub.');});
   function checkCookies(){const c=localStorage.getItem('studenthub_cookies_accepted'); if(c!=='true'&&c!=='false') setTimeout(()=>cookieBanner.classList.add('active'),1000);}
