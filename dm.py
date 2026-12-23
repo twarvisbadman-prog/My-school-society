@@ -198,8 +198,6 @@ def api_dm_messages(request, user_id):
     my_id = str(me["id"])
     if other_id == my_id:
         return JsonResponse({"error": "invalid_user"}, status=400)
-    if not can_message(request, my_id, other_id):
-        return JsonResponse({"error": "This student only accepts messages from people they follow back. You must both follow each other first."}, status=403)
     _cleanup_expired(request, my_id)
     pair = "(and(sender_id.eq.%s,recipient_id.eq.%s),and(sender_id.eq.%s,recipient_id.eq.%s))" % (
         my_id, other_id, other_id, my_id
@@ -222,7 +220,10 @@ def api_dm_messages(request, user_id):
         return error
     if not profiles:
         return JsonResponse({"error": "student_not_found"}, status=404)
-    return JsonResponse({"messages": rows or [], "user": profiles[0], "my_id": my_id})
+    return JsonResponse({
+        "messages": rows or [], "user": profiles[0], "my_id": my_id,
+        "can_send": can_message(request, my_id, other_id),
+    })
 
 
 @never_cache
