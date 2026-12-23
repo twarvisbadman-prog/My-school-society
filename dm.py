@@ -62,6 +62,7 @@ def _cleanup_expired(request, user_id):
     )
 
 
+@ensure_csrf_cookie
 def social_view(request):
     me = app.get_current_user(request)
     if not me or not me.get("profile"):
