@@ -18,6 +18,7 @@ from django import forms
 from django.urls import path
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.utils.deprecation import MiddlewareMixin
+from django.utils.http import url_has_allowed_host_and_scheme
 from supabase import create_client, Client
 import boto3
 from botocore.config import Config
@@ -46,24 +47,24 @@ def env(key, default=""):
 # ============================================================
 # CONFIGURATION
 # ============================================================
-SECRET_KEY = env("SECRET_KEY", "django-insecure-twarvis-school-key-2024")
+SECRET_KEY = env("SECRET_KEY")
+if not SECRET_KEY:
+    raise SystemExit("FATAL: SECRET_KEY must be configured in the deployment environment.")
 DEBUG = env("DEBUG", "False").lower() == "true"
 
 SUPABASE_URL = env("SUPABASE_URL", "https://hnszltswipxiqurkwydm.supabase.co")
-SUPABASE_KEY = env(
-    "SUPABASE_KEY",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhuc3psdHN3aXB4aXF1cmt3eWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NTEyODcsImV4cCI6MjA5MzEyNzI4N30.JsSgMXE9JMqJAAZd-riwrr-D-5MURL6WCfuNTrAtoWU"
-)
+SUPABASE_KEY = env("SUPABASE_KEY") or env("SUPABASE_ANON_KEY")
 
 # ⚠️ R2 secrets: NO hardcoded defaults. Set these in .env and on Render.
-R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", "e80a1288778f4f341b62f832ed39f832")
-R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", "64a7ee7c7b3e352d13722f71b5b9943ff77bd800836e2eccfe0b1a72942c113d")
+R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID")
+R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY")
 R2_BUCKET_NAME = env("R2_BUCKET_NAME", "pdf")
 R2_ENDPOINT_URL = env("R2_ENDPOINT_URL", "https://29d150504a083e2cf780e2115ebc9b28.r2.cloudflarestorage.com")
 R2_PUBLIC_URL = env("R2_PUBLIC_URL", "https://pub-062ab58e23db4e31a628e6f6273a014c.r2.dev").rstrip("/")
 
-SECRET_ADMIN_PATH = env("SECRET_ADMIN_PATH", "admin-portal-twarvis-9x7k2m4p8q3z5w6v")
-ADMIN = True
+SECRET_ADMIN_PATH = env("SECRET_ADMIN_PATH", "__admin_disabled__")
+ADMIN_EMAILS = {e.strip().lower() for e in env("ADMIN_EMAILS", "").split(",") if e.strip()}
+ADMIN = bool(ADMIN_EMAILS)
 
 CHAT_ADMIN_EMAILS = [e.strip().lower() for e in env("CHAT_ADMIN_EMAILS", "").split(",") if e.strip()]
 
@@ -74,7 +75,7 @@ CHRISTMAS_AUDIO_FILE = env("CHRISTMAS_AUDIO_FILE", "chrismax.mp3")
 # Recommended on Vercel, where function responses are limited to ~4.5 MB.
 CHRISTMAS_AUDIO_URL = env("CHRISTMAS_AUDIO_URL")
 
-_allowed = env("ALLOWED_HOSTS", "*")
+_allowed = env("ALLOWED_HOSTS", "localhost,127.0.0.1")
 ALLOWED_HOSTS = [h.strip() for h in _allowed.split(",") if h.strip()]
 
 _csrf = env("CSRF_TRUSTED_ORIGINS", "https://*.onrender.com,https://*.vercel.app,http://localhost:8000")
@@ -138,6 +139,9 @@ if not settings.configured:
         TIME_ZONE="Africa/Dar_es_Salaam",
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SECURE=True,
+        CSRF_COOKIE_SECURE=True,
+        SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
         CSRF_COOKIE_SAMESITE="Lax",
         CSRF_COOKIE_HTTPONLY=False,
     )
@@ -276,9 +280,9 @@ class SessionMiddleware(MiddlewareMixin):
             cookies = getattr(request, "_refresh_cookies", None)
             if cookies:
                 response.set_cookie("sb-access-token", cookies["access_token"],
-                                    httponly=True, max_age=60*60*24*7, samesite="Lax")
+                                    httponly=True, secure=True, max_age=60*60*24*7, samesite="Lax")
                 response.set_cookie("sb-refresh-token", cookies["refresh_token"],
-                                    httponly=True, max_age=60*60*24*30, samesite="Lax")
+                                    httponly=True, secure=True, max_age=60*60*24*30, samesite="Lax")
         except Exception as e:
             print(f"[session] cookie set failed: {e}")
         return response
@@ -428,6 +432,13 @@ UNIVERSITIES = [
 # ============================================================
 def get_current_user(request):
     return getattr(request, "current_user", None)
+
+
+def is_admin(request):
+    """Grant administrative access only to explicitly allowlisted account emails."""
+    user = get_current_user(request)
+    email = (user or {}).get("email", "")
+    return bool(email and email.strip().lower() in ADMIN_EMAILS)
 
 
 def is_chat_admin(request):
@@ -950,11 +961,15 @@ def login_view(request):
                     supabase.table("users").update({"username": auto_username}).eq("id", user.id).execute()
             update_streak(user.id, force=True)
             next_url = request.GET.get("next", "/dashboard/")
+            if not url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
+                next_url = "/dashboard/"
             response = redirect(next_url)
             response.set_cookie("sb-access-token", session.access_token,
-                                httponly=True, max_age=60*60*24*7, samesite="Lax")
+                                httponly=True, secure=True, max_age=60*60*24*7, samesite="Lax")
             response.set_cookie("sb-refresh-token", session.refresh_token,
-                                httponly=True, max_age=60*60*24*30, samesite="Lax")
+                                httponly=True, secure=True, max_age=60*60*24*30, samesite="Lax")
             return response
         except Exception as e:
             print(f"[login] {e}")
@@ -1435,7 +1450,7 @@ def view_file(request, id):
         note["is_image"] = os.path.splitext(note.get("filename", ""))[1].lower() in ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg']
         note["is_text"] = os.path.splitext(note.get("filename", ""))[1].lower() in ['.txt', '.md', '.csv', '.json', '.xml']
         note["text_content"] = ""
-        ctx = {"note": note, "pdf_url": file_url, "admin": ADMIN}
+        ctx = {"note": note, "pdf_url": file_url, "admin": is_admin(request)}
         ctx.update(build_view_context(request))
         return render(request, "view.html", ctx)
     except Exception as e:
@@ -1494,7 +1509,9 @@ def download_file(request, id):
 
 
 def delete_file(request, id):
-    if not ADMIN:
+    if request.method != "POST":
+        return HttpResponse("Method not allowed.", status=405)
+    if not is_admin(request):
         return HttpResponse("Not authorized.", status=403)
     try:
         note = supabase.table("notes").select("*").eq("id", id).execute().data[0]
@@ -1509,9 +1526,8 @@ def favicon(request):
     return HttpResponse(status=204)
 
 
-@csrf_exempt
 def update_passcode(request, id):
-    if not ADMIN:
+    if not is_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "Method not allowed"}, status=405)
@@ -1532,9 +1548,8 @@ def update_passcode(request, id):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
-@csrf_exempt
 def update_metadata(request, id):
-    if not ADMIN:
+    if not is_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "Method not allowed"}, status=405)
@@ -1556,7 +1571,7 @@ def update_metadata(request, id):
 
 
 def admin_edit(request, id):
-    if not ADMIN:
+    if not is_admin(request):
         return HttpResponse("Access Denied.", status=403)
     try:
         result = supabase.table("notes").select("*").eq("id", id).execute()
@@ -1589,7 +1604,7 @@ def admin_edit(request, id):
 
 
 def admin_dashboard(request):
-    if not ADMIN:
+    if not is_admin(request):
         return HttpResponse("Access Denied.", status=403)
     all_notes = get_all_notes()
     file_types = {}
@@ -1617,13 +1632,13 @@ def admin_dashboard(request):
         "public_count": public_count,
     }
     return render(request, "admin.html", {
-        "notes": all_notes, "stats": stats, "admin": ADMIN,
+        "notes": all_notes, "stats": stats, "admin": is_admin(request),
         "secret_admin_path": SECRET_ADMIN_PATH,
     })
 
 
 def admin_settings(request):
-    if not ADMIN:
+    if not is_admin(request):
         return HttpResponse("Access Denied.", status=403)
     return render(request, "admin_settings.html", {"secret_admin_path": SECRET_ADMIN_PATH})
 
@@ -1631,7 +1646,7 @@ def admin_settings(request):
 # ADMIN — USER MANAGEMENT
 # ============================================================
 def admin_users(request):
-    if not ADMIN:
+    if not is_admin(request):
         return HttpResponse("Access Denied.", status=403)
     try:
         users = supabase.table("users").select(
@@ -1660,13 +1675,12 @@ def admin_users(request):
                 u["note_count"] = 0
 
     return render(request, "admin_users.html", {
-        "users": users, "admin": ADMIN, "secret_admin_path": SECRET_ADMIN_PATH,
+        "users": users, "admin": is_admin(request), "secret_admin_path": SECRET_ADMIN_PATH,
     })
 
 
-@csrf_exempt
 def admin_user_delete(request, user_id):
-    if not ADMIN:
+    if not is_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "POST only"}, status=405)
@@ -1702,7 +1716,7 @@ def admin_user_delete(request, user_id):
 
 
 def admin_notes_by_owner(request):
-    if not ADMIN:
+    if not is_admin(request):
         return HttpResponse("Access Denied.", status=403)
     try:
         notes = supabase.table("notes").select(
@@ -1732,7 +1746,7 @@ def admin_notes_by_owner(request):
         n.setdefault("privacy", "public")
 
     return render(request, "admin_notes.html", {
-        "notes": notes, "admin": ADMIN, "secret_admin_path": SECRET_ADMIN_PATH,
+        "notes": notes, "admin": is_admin(request), "secret_admin_path": SECRET_ADMIN_PATH,
     })
 
 # ============================================================
@@ -2418,7 +2432,7 @@ def api_christmas_toggle(request):
     Admin-only: toggle Christmas Mode on/off.
     POST body: {"active": true/false}
     """
-    if not ADMIN:
+    if not is_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "POST only"}, status=405)
