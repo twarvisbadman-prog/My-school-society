@@ -1061,7 +1061,10 @@ def dashboard_view(request):
     except Exception:
         quiz_today = None
     ctx = build_view_context(request)
-    ctx.update({"me": me["profile"], "uploads": uploads, "quiz_today": quiz_today})
+    ctx.update({
+        "me": me["profile"], "uploads": uploads, "quiz_today": quiz_today,
+        "dm_require_mutual_follow": dm.get_dm_privacy_setting(request, str(me["id"])),
+    })
     return render(request, "dashboard.html", ctx)
 
 
@@ -2229,7 +2232,15 @@ def api_mark_notifications_read(request):
         return JsonResponse({"error": "login_required"}, status=401)
     my_id = str(me["id"])
     try:
-        supabase.table("notifications").update({"is_read": True}).eq("user_id", my_id).execute()
+        try:
+            body = json.loads(request.body or "{}")
+            notification_id = body.get("notification_id") if isinstance(body, dict) else None
+        except Exception:
+            notification_id = None
+        query = supabase.table("notifications").update({"is_read": True}).eq("user_id", my_id)
+        if notification_id:
+            query = query.eq("id", str(notification_id))
+        query.execute()
         return JsonResponse({"success": True})
     except Exception as e:
         print(f"[api_mark_notifications_read] {e}")
@@ -2538,6 +2549,8 @@ urlpatterns = [
     path("api/dm/inbox/", dm.api_dm_inbox, name="api_dm_inbox"),
     path("api/dm/messages/<str:user_id>/", dm.api_dm_messages, name="api_dm_messages"),
     path("api/dm/send/", dm.api_dm_send, name="api_dm_send"),
+    path("api/dm/privacy/", dm.api_dm_privacy, name="api_dm_privacy"),
+    path("api/dm/privacy/update/", dm.api_dm_privacy_update, name="api_dm_privacy_update"),
 
     # CHAT
     path("chat/", chat.chat_view, name="chat"),
