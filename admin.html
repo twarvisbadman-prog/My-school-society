@@ -468,10 +468,13 @@ footer{background:var(--ink);padding:26px 20px;border-top:1px solid var(--border
                     <a href="/download/{{ note.id }}/" class="admin-btn download-btn">
                         <i class="fas fa-download"></i> Download
                     </a>
-                    <a href="/delete/{{ note.id }}/" class="admin-btn danger"
-                       onclick="return confirm('⚠️ Delete this file permanently? This cannot be undone!')">
-                        <i class="fas fa-trash-alt"></i> Delete
-                    </a>
+                    <form method="post" action="/delete/{{ note.id }}/" style="display:inline"
+                          onsubmit="return confirm('⚠️ Delete this file permanently? This cannot be undone!')">
+                        {% csrf_token %}
+                        <button type="submit" class="admin-btn danger">
+                            <i class="fas fa-trash-alt"></i> Delete
+                        </button>
+                    </form>
                 </div>
             </div>
             {% endfor %}
