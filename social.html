@@ -47,6 +47,16 @@ async function send(){const message=inputEl.value.trim();if(!activeUser||!messag
  try{await api('/api/dm/send/',{method:'POST',body:JSON.stringify({recipient_id:activeUser,message})});inputEl.value='';await openChat(activeUser,headEl.textContent);if(activeTab==='inbox')loadTab('inbox');}
  catch(e){alert(e.message);}finally{sendBtn.disabled=false;}}
 sendBtn.addEventListener('click',send);inputEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
-loadTab('inbox');
+(async()=>{
+ await loadTab('inbox');
+ const target=new URLSearchParams(window.location.search).get('user');
+ if(target){
+   try{
+     const d=await api('/api/dm/messages/'+encodeURIComponent(target)+'/');
+     const u=d.user||{};
+     await openChat(target,u.full_name||u.username||'Student');
+   }catch(e){messagesEl.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+ }
+})();
 </script>{% endif %}
 </body></html>
