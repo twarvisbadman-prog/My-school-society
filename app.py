@@ -2184,27 +2184,25 @@ def api_notifications(request):
     if not me:
         return JsonResponse({"error": "login_required"}, status=401)
     my_id = str(me["id"])
-    try:
-        r = supabase.table("notifications").select("*").eq("user_id", my_id) \
-            .order("created_at", desc=True).limit(30).execute()
-        rows = r.data or []
-    except Exception as e:
-        print(f"[api_notifications] {e}")
-        return JsonResponse({"notifications": [], "unread_count": 0})
-
-    actor_ids = list({str(n["actor_id"]) for n in rows if n.get("actor_id")})
+    rows, error = dm._rest(request, "GET", "notifications", params={
+        "select": "id,user_id,actor_id,type,reference_id,message,is_read,created_at",
+        "user_id": "eq." + my_id,
+        "order": "created_at.desc",
+        "limit": "30",
+    })
+    if error:
+        return error
+    actor_ids = list({str(n["actor_id"]) for n in (rows or []) if n.get("actor_id")})
     actors = {}
     if actor_ids:
-        try:
-            ar = supabase.table("users").select("id, username, full_name, avatar_url") \
-                .in_("id", actor_ids).execute()
-            for a in (ar.data or []):
-                actors[str(a["id"])] = a
-        except Exception as e:
-            print(f"[api_notifications] actor batch failed: {e}")
-
+        actor_rows, actor_error = dm._rest(request, "GET", "users", params={
+            "select": "id,username,full_name,avatar_url",
+            "id": "in.(" + ",".join(actor_ids) + ")",
+        })
+        if not actor_error:
+            actors = {str(a["id"]): a for a in (actor_rows or [])}
     notifications = []
-    for n in rows:
+    for n in (rows or []):
         actor = actors.get(str(n.get("actor_id"))) if n.get("actor_id") else None
         notifications.append({
             "id": n.get("id"), "type": n.get("type"),
@@ -2219,11 +2217,9 @@ def api_notifications(request):
             "reference_id": str(n.get("reference_id")) if n.get("reference_id") else "",
         })
     unread = sum(1 for n in notifications if not n["is_read"])
-
     response = JsonResponse({"notifications": notifications, "unread_count": unread})
-    response["Cache-Control"] = "private, max-age=5"
+    response["Cache-Control"] = "private, no-store"
     return response
-
 
 @csrf_exempt
 def api_mark_notifications_read(request):
@@ -2237,15 +2233,17 @@ def api_mark_notifications_read(request):
             notification_id = body.get("notification_id") if isinstance(body, dict) else None
         except Exception:
             notification_id = None
-        query = supabase.table("notifications").update({"is_read": True}).eq("user_id", my_id)
+        params = {"user_id": "eq." + my_id}
         if notification_id:
-            query = query.eq("id", str(notification_id))
-        query.execute()
+            params["id"] = "eq." + str(notification_id)
+        _, error = dm._rest(request, "PATCH", "notifications", params=params,
+                            payload={"is_read": True}, prefer="return=minimal")
+        if error:
+            return error
         return JsonResponse({"success": True})
     except Exception as e:
         print(f"[api_mark_notifications_read] {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
-
+        return JsonResponse({"success": False, "error": "notification_update_failed"}, status=500)
 
 @csrf_exempt
 def api_list_followers(request, username):
