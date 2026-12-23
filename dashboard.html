@@ -86,6 +86,20 @@ button{font-family:inherit}
 
 /* SECTION */
 .section{max-width:1100px;margin:24px auto 40px;padding:0 20px}
+.dm-settings-card{grid-column:1/-1}
+.dm-setting-row{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.dm-setting-copy{max-width:760px}
+.dm-setting-copy strong{display:block;font-size:.95rem;font-weight:850;color:var(--ink)}
+.dm-setting-copy p{margin-top:6px;color:var(--text-3);font-size:.82rem;line-height:1.6}
+.dm-setting-status{margin-top:14px;padding:10px 12px;background:var(--alt);border:1px solid var(--border);border-radius:10px;color:var(--text-2);font-size:.78rem}
+.dm-switch{position:relative;display:inline-flex;width:54px;height:30px;flex:none}
+.dm-switch input{opacity:0;width:0;height:0}
+.dm-slider{position:absolute;inset:0;background:#a8a29e;border-radius:30px;cursor:pointer;transition:.2s}
+.dm-slider:before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px #0002}
+.dm-switch input:checked+.dm-slider{background:#16834a}
+.dm-switch input:checked+.dm-slider:before{transform:translateX(24px)}
+.dm-switch input:focus-visible+.dm-slider{outline:3px solid #86efac;outline-offset:3px}
+@media(max-width:600px){.dm-setting-row{align-items:flex-start}.dm-setting-copy{max-width:calc(100% - 70px)}}
 .section-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:28px;box-shadow:var(--shadow-sm)}
 .section-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)}
 .section-head h2{font-size:1.15rem;font-weight:900;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
@@ -378,6 +392,26 @@ body:has(.floating-cta) .chat-now-fab { bottom: 92px; }
             </p>
         </div>
     </div>
+
+    <div class="section-card dm-settings-card">
+        <div class="section-head">
+            <h2><i class="fas fa-user-shield"></i> Private Messages</h2>
+            <span class="count">Privacy</span>
+        </div>
+        <div class="dm-setting-row">
+            <div class="dm-setting-copy">
+                <strong>Only allow mutual followers to DM me</strong>
+                <p>When enabled, someone can message you only if you follow each other. They must follow you, and you must follow them back.</p>
+            </div>
+            <label class="dm-switch" for="dmPrivacyToggle">
+                <input type="checkbox" id="dmPrivacyToggle" {% if dm_require_mutual_follow %}checked{% endif %}>
+                <span class="dm-slider"></span>
+            </label>
+        </div>
+        <div class="dm-setting-status" id="dmPrivacyStatus" aria-live="polite">
+            {% if dm_require_mutual_follow %}Only mutual followers can message you.{% else %}Anyone signed in can send you a private message.{% endif %}
+        </div>
+    </div>
 </div>
 
 <footer>
@@ -405,5 +439,32 @@ body:has(.floating-cta) .chat-now-fab { bottom: 92px; }
 </a>
 <!-- ============ END FLOATING CHAT NOW BUTTON ============ -->
 
+<script>
+(function(){
+ const toggle=document.getElementById('dmPrivacyToggle');
+ const status=document.getElementById('dmPrivacyStatus');
+ if(!toggle) return;
+ function csrf(){const m=document.cookie.match(/csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
+ toggle.addEventListener('change',async()=>{
+   const desired=toggle.checked;toggle.disabled=true;
+   status.textContent='Saving your privacy setting…';
+   try{
+     const r=await fetch('/api/dm/privacy/update/',{
+       method:'POST',credentials:'same-origin',
+       headers:{'Content-Type':'application/json','X-CSRFToken':csrf(),'X-Requested-With':'XMLHttpRequest'},
+       body:JSON.stringify({require_mutual_follow:desired})
+     });
+     const data=await r.json();
+     if(!r.ok) throw new Error(data.error||'Could not save setting');
+     status.textContent=desired
+       ?'Only mutual followers can message you.'
+       :'Anyone signed in can send you a private message.';
+   }catch(e){
+     toggle.checked=!desired;
+     status.textContent='Could not save your setting. Please try again.';
+   }finally{toggle.disabled=false;}
+ });
+})();
+</script>
 </body>
 </html>

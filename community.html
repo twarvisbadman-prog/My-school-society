@@ -303,6 +303,13 @@ img{max-width:100%;height:auto;display:block}
 }
 .btn-profile:hover{background:#fff;border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px)}
 
+.btn-message{
+  flex:1;padding:10px 12px;background:linear-gradient(120deg,#16834a,#0f6b3b);
+  color:#fff;border:0;border-radius:var(--radius-sm);font-weight:750;font-size:.82rem;
+  text-align:center;text-decoration:none;display:inline-flex;align-items:center;
+  justify-content:center;gap:6px;transition:all .2s ease;white-space:nowrap;
+}
+.btn-message:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(22,131,74,.3)}
 .btn-follow{
   flex:1;
   padding:10px 16px;
@@ -712,6 +719,7 @@ footer{background:rgba(28,25,23,.9);backdrop-filter:blur(10px);padding:24px 20px
               </a>
             {% endif %}
             {% if is_authenticated and current_student and u.id != current_student.id %}
+              <a href="/social/?user={{ u.id }}" class="btn-message"><i class="fas fa-paper-plane"></i> Message</a>
               <button class="btn-follow {% if u.is_following %}following{% endif %}"
                       data-user-id="{{ u.id }}"
                       onclick="toggleFollow(this)">
