@@ -52,7 +52,7 @@ if not SECRET_KEY:
 DEBUG = env("DEBUG", "False").lower() == "true"
 
 SUPABASE_URL = env("SUPABASE_URL", "https://hnszltswipxiqurkwydm.supabase.co")
-SUPABASE_KEY = env("SUPABASE_KEY") or env("SUPABASE_ANON_KEY")
+SUPABASE_KEY = env("SUPABASE_KEY") or env("SUPABASE_ANON_KEY") or env("SUPABASE_ANON_KEY")
 
 # ⚠️ R2 secrets: NO hardcoded defaults. Set these in .env and on Render.
 R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID")
