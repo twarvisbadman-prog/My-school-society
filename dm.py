@@ -63,6 +63,73 @@ def _cleanup_expired(request, user_id):
     )
 
 
+def get_dm_privacy_setting(request, user_id=None):
+    """Return whether the target account requires mutual follows for DMs."""
+    if user_id is None:
+        me, _ = _session(request)
+        if not me:
+            return False
+        user_id = str(me["id"])
+    rows, error = _rest(request, "GET", "dm_privacy_settings", params={
+        "select": "require_mutual_follow", "user_id": "eq." + str(user_id), "limit": "1",
+    })
+    return bool(rows and not error and rows[0].get("require_mutual_follow"))
+
+
+def _is_mutual_follow(request, first_id, second_id):
+    first, error = _rest(request, "GET", "follows", params={
+        "select": "id", "follower_id": "eq." + str(first_id),
+        "following_id": "eq." + str(second_id), "limit": "1",
+    })
+    if error or not first:
+        return False
+    second, error = _rest(request, "GET", "follows", params={
+        "select": "id", "follower_id": "eq." + str(second_id),
+        "following_id": "eq." + str(first_id), "limit": "1",
+    })
+    return bool(second) and not error
+
+
+def can_message(request, sender_id, recipient_id):
+    """Enforce the recipient's privacy setting on the server."""
+    if not get_dm_privacy_setting(request, recipient_id):
+        return True
+    return _is_mutual_follow(request, sender_id, recipient_id)
+
+
+@never_cache
+@require_GET
+def api_dm_privacy(request):
+    me, _ = _session(request)
+    if not me:
+        return JsonResponse({"error": "login_required"}, status=401)
+    return JsonResponse({"require_mutual_follow": get_dm_privacy_setting(request, str(me["id"]))})
+
+
+@never_cache
+@require_POST
+def api_dm_privacy_update(request):
+    me, _ = _session(request)
+    if not me:
+        return JsonResponse({"error": "login_required"}, status=401)
+    try:
+        body = json.loads(request.body or "{}")
+        enabled = body.get("require_mutual_follow")
+        if not isinstance(enabled, bool):
+            raise ValueError("Boolean setting required")
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return JsonResponse({"error": "invalid_request"}, status=400)
+    uid = str(me["id"])
+    _, error = _rest(request, "POST", "dm_privacy_settings",
+        params={"on_conflict": "user_id"},
+        payload={"user_id": uid, "require_mutual_follow": enabled,
+                 "updated_at": datetime.now(timezone.utc).isoformat()},
+        prefer="resolution=merge-duplicates,return=representation")
+    if error:
+        return error
+    return JsonResponse({"success": True, "require_mutual_follow": enabled})
+
+
 @never_cache
 @ensure_csrf_cookie
 def social_view(request):
@@ -131,6 +198,8 @@ def api_dm_messages(request, user_id):
     my_id = str(me["id"])
     if other_id == my_id:
         return JsonResponse({"error": "invalid_user"}, status=400)
+    if not can_message(request, my_id, other_id):
+        return JsonResponse({"error": "This student only accepts messages from people they follow back. You must both follow each other first."}, status=403)
     _cleanup_expired(request, my_id)
     pair = "(and(sender_id.eq.%s,recipient_id.eq.%s),and(sender_id.eq.%s,recipient_id.eq.%s))" % (
         my_id, other_id, other_id, my_id
@@ -185,6 +254,8 @@ def api_dm_send(request):
         return error
     if not profiles:
         return JsonResponse({"error": "student_not_found"}, status=404)
+    if not can_message(request, sender_id, recipient_id):
+        return JsonResponse({"error": "This student only accepts messages from people they follow back. You must both follow each other first."}, status=403)
     result, error = _rest(
         request, "POST", "direct_messages",
         payload={"sender_id": sender_id, "recipient_id": recipient_id, "message": message},
@@ -192,4 +263,14 @@ def api_dm_send(request):
     )
     if error:
         return error
+    # Notify the recipient; notification failure must not cancel the saved DM.
+    sender_profile = me.get("profile") or {}
+    sender_name = sender_profile.get("full_name") or sender_profile.get("username") or "A student"
+    _, notif_error = _rest(request, "POST", "notifications", payload={
+        "user_id": recipient_id, "actor_id": sender_id, "type": "message",
+        "reference_id": sender_id,
+        "message": sender_name + " sent you a private message", "is_read": False,
+    }, prefer="return=minimal")
+    if notif_error:
+        print("[dm] message notification could not be saved")
     return JsonResponse({"success": True, "message": (result or [None])[0]}, status=201)
