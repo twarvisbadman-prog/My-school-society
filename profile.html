@@ -503,6 +503,7 @@ footer{background:rgba(28,25,23,.88);backdrop-filter:blur(12px);padding:22px 16p
         </div>
         <div class="nav-right">
             {% if is_authenticated %}
+                <a href="/social/" class="notif-bell" aria-label="Messages" title="Private messages"><i class="fas fa-envelope"></i></a>
                 <div class="notif-wrap">
                     <button class="notif-bell" id="notifBell" aria-label="Notifications">
                         <i class="fas fa-bell"></i>
@@ -570,9 +571,11 @@ footer{background:rgba(28,25,23,.88);backdrop-filter:blur(12px);padding:22px 16p
         </div>
         <div class="hero-actions">
             {% if is_me %}
+                <a href="/social/" class="btn-hero outline"><i class="fas fa-envelope"></i> Messages</a>
                 <a href="/dashboard/" class="btn-hero outline"><i class="fas fa-cog"></i> Dashboard</a>
                 <button class="btn-hero" id="openEditModal"><i class="fas fa-user-pen"></i> Edit Profile</button>
             {% elif is_authenticated %}
+                <a class="btn-hero outline" href="/social/?user={{ profile.id }}"><i class="fas fa-paper-plane"></i> Message</a>
                 <button class="btn-hero {% if is_following %}following{% endif %}"
                         id="followBtn" data-user-id="{{ profile.id }}">
                     {% if is_following %}
@@ -778,8 +781,10 @@ footer{background:rgba(28,25,23,.88);backdrop-filter:blur(12px);padding:22px 16p
             const a = n.actor||{};
             const initials = (a.full_name||a.username||'?')[0].toUpperCase();
             const av = a.avatar_url ? `<img src="${esc(a.avatar_url)}" alt="">` : initials;
-            const url = a.username ? `/profile/${encodeURIComponent(a.username)}/` : '#';
-            return `<a class="notif-item ${n.is_read?'':'unread'}" href="${url}">
+            const url = n.type==='message' && n.reference_id
+                ? `/social/?user=${encodeURIComponent(n.reference_id)}`
+                : (a.username ? `/profile/${encodeURIComponent(a.username)}/` : '#');
+            return `<a class="notif-item ${n.is_read?'':'unread'}" data-notification-id="${esc(n.id)}" href="${url}">
                 <div class="notif-avatar">${av}</div>
                 <div class="notif-body">
                     <div class="msg">${esc(n.message||'Interaction')}</div>
@@ -831,6 +836,26 @@ footer{background:rgba(28,25,23,.88);backdrop-filter:blur(12px);padding:22px 16p
                 notifBadge.classList.add('hidden');
             }
         }catch(e){console.error('[notif]',e);}
+    }
+
+    if(notifList){
+        notifList.addEventListener('click', async (e)=>{
+            const item=e.target.closest('.notif-item');
+            if(!item) return;
+            const notificationId=item.dataset.notificationId;
+            if(notificationId){
+                e.preventDefault();
+                try{
+                    await fetch('/api/notifications/read/',{
+                        method:'POST',
+                        headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRFToken':getCsrf()},
+                        credentials:'same-origin',
+                        body:JSON.stringify({notification_id:notificationId})
+                    });
+                }catch(err){}
+                window.location.href=item.href;
+            }
+        });
     }
 
     if(notifBell){
