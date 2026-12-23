@@ -2,12 +2,13 @@
 import json
 import uuid
 from datetime import datetime, timezone
-from urllib.parse import quote
 
 import requests
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 
 import app
 
@@ -62,6 +63,7 @@ def _cleanup_expired(request, user_id):
     )
 
 
+@never_cache
 @ensure_csrf_cookie
 def social_view(request):
     me = app.get_current_user(request)
@@ -75,6 +77,8 @@ def social_view(request):
     return response
 
 
+@never_cache
+@require_GET
 def api_dm_inbox(request):
     me, _ = _session(request)
     if not me:
@@ -114,6 +118,8 @@ def api_dm_inbox(request):
     return JsonResponse({"conversations": list(conversations.values())})
 
 
+@never_cache
+@require_GET
 def api_dm_messages(request, user_id):
     me, _ = _session(request)
     if not me:
@@ -150,18 +156,23 @@ def api_dm_messages(request, user_id):
     return JsonResponse({"messages": rows or [], "user": profiles[0], "my_id": my_id})
 
 
+@never_cache
+@require_POST
 def api_dm_send(request):
     me, _ = _session(request)
     if not me:
         return JsonResponse({"error": "login_required"}, status=401)
-    if request.method != "POST":
-        return JsonResponse({"error": "method_not_allowed"}, status=405)
     try:
         body = json.loads(request.body or "{}")
+        if not isinstance(body, dict):
+            raise ValueError("JSON object required")
         recipient_id = str(uuid.UUID(str(body.get("recipient_id", ""))))
+        raw_message = body.get("message")
+        if not isinstance(raw_message, str):
+            raise ValueError("Message must be text")
     except (ValueError, TypeError, json.JSONDecodeError):
         return JsonResponse({"error": "invalid_request"}, status=400)
-    message = str(body.get("message") or "").strip()
+    message = raw_message.strip()
     if not message or len(message) > DM_MAX_LENGTH:
         return JsonResponse({"error": "message_length", "max_length": DM_MAX_LENGTH}, status=400)
     sender_id = str(me["id"])
