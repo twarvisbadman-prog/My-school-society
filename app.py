@@ -1509,6 +1509,8 @@ def download_file(request, id):
 
 
 def delete_file(request, id):
+    if request.method != "POST":
+        return HttpResponse("Method not allowed.", status=405)
     if not is_admin(request):
         return HttpResponse("Not authorized.", status=403)
     try:
