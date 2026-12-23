@@ -46,24 +46,23 @@ def env(key, default=""):
 # ============================================================
 # CONFIGURATION
 # ============================================================
-SECRET_KEY = env("SECRET_KEY", "django-insecure-twarvis-school-key-2024")
+SECRET_KEY = env("SECRET_KEY")
+if not SECRET_KEY:
+    raise SystemExit("FATAL: SECRET_KEY must be configured in the deployment environment.")
 DEBUG = env("DEBUG", "False").lower() == "true"
 
 SUPABASE_URL = env("SUPABASE_URL", "https://hnszltswipxiqurkwydm.supabase.co")
-SUPABASE_KEY = env(
-    "SUPABASE_KEY",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhuc3psdHN3aXB4aXF1cmt3eWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NTEyODcsImV4cCI6MjA5MzEyNzI4N30.JsSgMXE9JMqJAAZd-riwrr-D-5MURL6WCfuNTrAtoWU"
-)
+SUPABASE_KEY = env("SUPABASE_KEY")
 
 # ⚠️ R2 secrets: NO hardcoded defaults. Set these in .env and on Render.
-R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", "e80a1288778f4f341b62f832ed39f832")
-R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", "64a7ee7c7b3e352d13722f71b5b9943ff77bd800836e2eccfe0b1a72942c113d")
+R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID")
+R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY")
 R2_BUCKET_NAME = env("R2_BUCKET_NAME", "pdf")
 R2_ENDPOINT_URL = env("R2_ENDPOINT_URL", "https://29d150504a083e2cf780e2115ebc9b28.r2.cloudflarestorage.com")
 R2_PUBLIC_URL = env("R2_PUBLIC_URL", "https://pub-062ab58e23db4e31a628e6f6273a014c.r2.dev").rstrip("/")
 
 SECRET_ADMIN_PATH = env("SECRET_ADMIN_PATH", "admin-portal-twarvis-9x7k2m4p8q3z5w6v")
-ADMIN = True
+ADMIN_EMAILS = {e.strip().lower() for e in env("ADMIN_EMAILS", "").split(",") if e.strip()}
 
 CHAT_ADMIN_EMAILS = [e.strip().lower() for e in env("CHAT_ADMIN_EMAILS", "").split(",") if e.strip()]
 
@@ -127,6 +126,7 @@ if not settings.configured:
                 "context_processors": [
                     "django.template.context_processors.debug",
                     "django.template.context_processors.request",
+                    "django.template.context_processors.csrf",
                 ],
             },
         }],
@@ -435,6 +435,14 @@ def is_chat_admin(request):
     if not me or not me.get("email"):
         return False
     return me["email"].strip().lower() in CHAT_ADMIN_EMAILS
+
+
+def is_site_admin(request):
+    """Require an authenticated account explicitly allowlisted in ADMIN_EMAILS."""
+    me = get_current_user(request)
+    if not me or not me.get("email") or not ADMIN_EMAILS:
+        return False
+    return me["email"].strip().lower() in ADMIN_EMAILS
 
 
 def build_view_context(request):
@@ -1435,7 +1443,7 @@ def view_file(request, id):
         note["is_image"] = os.path.splitext(note.get("filename", ""))[1].lower() in ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg']
         note["is_text"] = os.path.splitext(note.get("filename", ""))[1].lower() in ['.txt', '.md', '.csv', '.json', '.xml']
         note["text_content"] = ""
-        ctx = {"note": note, "pdf_url": file_url, "admin": ADMIN}
+        ctx = {"note": note, "pdf_url": file_url, "admin": is_site_admin(request)}
         ctx.update(build_view_context(request))
         return render(request, "view.html", ctx)
     except Exception as e:
@@ -1494,8 +1502,10 @@ def download_file(request, id):
 
 
 def delete_file(request, id):
-    if not ADMIN:
+    if not is_site_admin(request):
         return HttpResponse("Not authorized.", status=403)
+    if request.method != "POST":
+        return HttpResponse("POST required.", status=405)
     try:
         note = supabase.table("notes").select("*").eq("id", id).execute().data[0]
         delete_from_r2(f"notes/{note['filename']}")
@@ -1509,9 +1519,8 @@ def favicon(request):
     return HttpResponse(status=204)
 
 
-@csrf_exempt
 def update_passcode(request, id):
-    if not ADMIN:
+    if not is_site_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "Method not allowed"}, status=405)
@@ -1532,9 +1541,8 @@ def update_passcode(request, id):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
-@csrf_exempt
 def update_metadata(request, id):
-    if not ADMIN:
+    if not is_site_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "Method not allowed"}, status=405)
@@ -1556,7 +1564,7 @@ def update_metadata(request, id):
 
 
 def admin_edit(request, id):
-    if not ADMIN:
+    if not is_site_admin(request):
         return HttpResponse("Access Denied.", status=403)
     try:
         result = supabase.table("notes").select("*").eq("id", id).execute()
@@ -1589,7 +1597,7 @@ def admin_edit(request, id):
 
 
 def admin_dashboard(request):
-    if not ADMIN:
+    if not is_site_admin(request):
         return HttpResponse("Access Denied.", status=403)
     all_notes = get_all_notes()
     file_types = {}
@@ -1617,13 +1625,13 @@ def admin_dashboard(request):
         "public_count": public_count,
     }
     return render(request, "admin.html", {
-        "notes": all_notes, "stats": stats, "admin": ADMIN,
+        "notes": all_notes, "stats": stats, "admin": is_site_admin(request),
         "secret_admin_path": SECRET_ADMIN_PATH,
     })
 
 
 def admin_settings(request):
-    if not ADMIN:
+    if not is_site_admin(request):
         return HttpResponse("Access Denied.", status=403)
     return render(request, "admin_settings.html", {"secret_admin_path": SECRET_ADMIN_PATH})
 
@@ -1631,7 +1639,7 @@ def admin_settings(request):
 # ADMIN — USER MANAGEMENT
 # ============================================================
 def admin_users(request):
-    if not ADMIN:
+    if not is_site_admin(request):
         return HttpResponse("Access Denied.", status=403)
     try:
         users = supabase.table("users").select(
@@ -1660,13 +1668,12 @@ def admin_users(request):
                 u["note_count"] = 0
 
     return render(request, "admin_users.html", {
-        "users": users, "admin": ADMIN, "secret_admin_path": SECRET_ADMIN_PATH,
+        "users": users, "admin": is_site_admin(request), "secret_admin_path": SECRET_ADMIN_PATH,
     })
 
 
-@csrf_exempt
 def admin_user_delete(request, user_id):
-    if not ADMIN:
+    if not is_site_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "POST only"}, status=405)
@@ -1702,7 +1709,7 @@ def admin_user_delete(request, user_id):
 
 
 def admin_notes_by_owner(request):
-    if not ADMIN:
+    if not is_site_admin(request):
         return HttpResponse("Access Denied.", status=403)
     try:
         notes = supabase.table("notes").select(
@@ -1732,7 +1739,7 @@ def admin_notes_by_owner(request):
         n.setdefault("privacy", "public")
 
     return render(request, "admin_notes.html", {
-        "notes": notes, "admin": ADMIN, "secret_admin_path": SECRET_ADMIN_PATH,
+        "notes": notes, "admin": is_site_admin(request), "secret_admin_path": SECRET_ADMIN_PATH,
     })
 
 # ============================================================
@@ -2412,13 +2419,12 @@ def api_christmas_status(request):
     return JsonResponse(data)
 
 
-@csrf_exempt
 def api_christmas_toggle(request):
     """
     Admin-only: toggle Christmas Mode on/off.
     POST body: {"active": true/false}
     """
-    if not ADMIN:
+    if not is_site_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
     if request.method != "POST":
         return JsonResponse({"success": False, "error": "POST only"}, status=405)
@@ -2473,6 +2479,7 @@ def api_christmas_audio(request):
 # CHAT + PUSH MODULES (imported last: they use helpers defined above)
 # ============================================================
 import chat
+import dm
 import push
 import fastupload  # direct-to-R2 fast uploads (login optional)
 
@@ -2496,6 +2503,7 @@ urlpatterns = [
     path("dashboard/", dashboard_view, name="dashboard"),
     path("leaderboard/", leaderboard_view, name="leaderboard"),
     path("community/", community_view, name="community"),
+    path("social/", dm.social_view, name="social"),
     path("profile/<str:username>/", profile_view, name="profile"),
 
     # QUIZ
@@ -2527,6 +2535,9 @@ urlpatterns = [
     path("api/notifications/read/", api_mark_notifications_read, name="api_mark_notifications_read"),
     path("api/followers/<str:username>/", api_list_followers, name="api_list_followers"),
     path("api/following/<str:username>/", api_list_following, name="api_list_following"),
+    path("api/dm/inbox/", dm.api_dm_inbox, name="api_dm_inbox"),
+    path("api/dm/messages/<str:user_id>/", dm.api_dm_messages, name="api_dm_messages"),
+    path("api/dm/send/", dm.api_dm_send, name="api_dm_send"),
 
     # CHAT
     path("chat/", chat.chat_view, name="chat"),

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Messages & Followers | Student Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5f7f5;--card:#fff;--ink:#17231c;--muted:#718078;--line:#e4ebe6;--green:#16834a;--soft:#eaf7ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,sans-serif}.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.back{color:var(--green);text-decoration:none;font-weight:700}.heading h1{font-size:25px;margin:0 0 5px}.heading p{margin:0;color:var(--muted)}.layout{display:grid;grid-template-columns:330px 1fr;gap:16px}.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}.tabs{display:flex;padding:8px;gap:5px;border-bottom:1px solid var(--line)}.tab{flex:1;border:0;border-radius:10px;padding:11px 7px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}.tab.active{background:var(--soft);color:var(--green)}.list{max-height:68vh;overflow:auto}.person{display:flex;align-items:center;gap:11px;padding:13px;border-bottom:1px solid var(--line);cursor:pointer}.person:hover{background:#f7fbf8}.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;color:var(--green);font-weight:800;flex:none}.person-main{min-width:0;flex:1}.person-name{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sub{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.action{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--green);font-weight:700;cursor:pointer}.chat-head{padding:16px;border-bottom:1px solid var(--line);font-weight:750;display:flex;align-items:center;gap:10px}.messages{height:55vh;min-height:300px;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}.bubble{max-width:78%;padding:11px 13px;border-radius:15px;background:#eef2ef;align-self:flex-start;overflow-wrap:anywhere;line-height:1.45}.bubble.mine{background:var(--green);color:white;align-self:flex-end}.time{display:block;font-size:10px;opacity:.7;margin-top:5px}.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;min-height:45px;max-height:110px}.send{background:var(--green);border:0;color:#fff;border-radius:12px;padding:0 18px;font-weight:800;cursor:pointer}.empty{padding:35px 18px;text-align:center;color:var(--muted)}.note{font-size:11px;color:var(--muted);padding:8px 14px;border-top:1px solid var(--line)}.hidden{display:none!important}.login{background:white;padding:35px;border-radius:16px;text-align:center}.login a{color:var(--green)}@media(max-width:720px){.layout{grid-template-columns:1fr}.list{max-height:35vh}.messages{height:48vh;min-height:260px}.heading h1{font-size:22px}}
+</style></head>
+<body><main class="wrap">
+<div class="top"><a class="back" href="/community/">← Community</a><a class="back" href="/dashboard/">Dashboard</a></div>
+<div class="heading"><h1>Messages & People</h1><p>Connect privately with other Student Hub members.</p></div>
+{% if login_required %}<div class="login"><h2>Sign in to connect</h2><p>Log in to view your followers and send private messages.</p><a href="/login/?next=/social/">Log in</a></div>{% else %}
+<div class="layout" style="margin-top:18px">
+<section class="panel"><div class="tabs"><button class="tab active" data-tab="inbox">Inbox</button><button class="tab" data-tab="followers">Followers</button><button class="tab" data-tab="following">Following</button></div><div class="list" id="people"><div class="empty">Loading…</div></div></section>
+<section class="panel"><div class="chat-head" id="chatHead">Choose a student to start a conversation</div><div class="messages" id="messages"><div class="empty">Your private conversations will appear here.</div></div><div class="composer"><textarea id="messageInput" maxlength="2000" placeholder="Write a message…" disabled></textarea><button class="send" id="sendBtn" disabled>Send</button></div><div class="note">Messages automatically expire after 2 days.</div></section>
+</div>{% endif %}
+</main>
+{% if is_authenticated %}
+<script>
+const myUsername="{{ username|default:""|escapejs }}";
+let activeUser=null, activeTab='inbox';
+const peopleEl=document.getElementById('people'), messagesEl=document.getElementById('messages'), headEl=document.getElementById('chatHead'), inputEl=document.getElementById('messageInput'), sendBtn=document.getElementById('sendBtn');
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function csrf(){const m=document.cookie.match(/csrftoken=([^;]+)/);return m?decodeURIComponent(m[1]):'';}
+function avatar(u){return u.avatar_url?'<img class="avatar" src="'+esc(u.avatar_url)+'" alt="">':'<div class="avatar">'+esc((u.full_name||u.username||'S').slice(0,1).toUpperCase())+'</div>';}
+async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',...opts,headers:{'Content-Type':'application/json','X-CSRFToken':csrf(),...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Request failed');return d;}
+function showEmpty(msg){peopleEl.innerHTML='<div class="empty">'+esc(msg)+'</div>';}
+async function loadTab(tab){activeTab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));showEmpty('Loading…');
+ try{
+  let users=[];
+  if(tab==='inbox'){const d=await api('/api/dm/inbox/');users=(d.conversations||[]).map(x=>({...x.user,preview:x.last_message,dm:true}));}
+  else {const d=await api('/api/'+tab+'/'+encodeURIComponent(myUsername)+'/');users=d.users||[];}
+  if(!users.length){showEmpty(tab==='inbox'?'No conversations yet. Open a follower or search the community to message someone.':'No '+tab+' yet.');return;}
+  peopleEl.innerHTML=users.map(u=>'<div class="person" data-id="'+esc(u.id)+'" data-name="'+esc(u.full_name||u.username||'Student')+'">'+avatar(u)+'<div class="person-main"><div class="person-name">'+esc(u.full_name||u.username||'Student')+'</div><div class="sub">'+esc(u.preview||('@'+(u.username||'student')) )+'</div></div><button class="action" type="button">Message</button></div>').join('');
+ }catch(e){showEmpty('Could not load '+tab+'. '+e.message);}
+}
+async function openChat(id,name){activeUser=id;headEl.textContent=name;inputEl.disabled=false;sendBtn.disabled=false;messagesEl.innerHTML='<div class="empty">Loading messages…</div>';
+ try{const d=await api('/api/dm/messages/'+encodeURIComponent(id)+'/');headEl.textContent=d.user.full_name||d.user.username||name;
+ messagesEl.innerHTML=(d.messages||[]).length?(d.messages||[]).map(m=>'<div class="bubble '+(String(m.sender_id)===String(d.my_id)?'mine':'')+'">'+esc(m.message)+'<span class="time">'+new Date(m.created_at).toLocaleString()+'</span></div>').join(''):'<div class="empty">No messages yet. Say hello 👋</div>';messagesEl.scrollTop=messagesEl.scrollHeight;
+ }catch(e){messagesEl.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+peopleEl.addEventListener('click',e=>{const p=e.target.closest('.person');if(p)openChat(p.dataset.id,p.dataset.name);});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>loadTab(b.dataset.tab)));
+async function send(){const message=inputEl.value.trim();if(!activeUser||!message)return;sendBtn.disabled=true;
+ try{await api('/api/dm/send/',{method:'POST',body:JSON.stringify({recipient_id:activeUser,message})});inputEl.value='';await openChat(activeUser,headEl.textContent);if(activeTab==='inbox')loadTab('inbox');}
+ catch(e){alert(e.message);}finally{sendBtn.disabled=false;}}
+sendBtn.addEventListener('click',send);inputEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+loadTab('inbox');
+</script>{% endif %}
+</body></html>
