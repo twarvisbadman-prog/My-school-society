@@ -2008,12 +2008,14 @@ def api_follow_user(request, user_id):
                 follower_name = me.get("profile", {}).get("full_name") or \
                                 me.get("profile", {}).get("username") or \
                                 me.get("email", "Someone")
-                supabase.table("notifications").insert({
+                _, notification_error = dm._rest(request, "POST", "notifications", payload={
                     "user_id": target_user_id, "actor_id": my_id,
                     "type": "follow", "reference_id": my_id,
                     "message": f"{follower_name} started following you",
                     "is_read": False,
-                }).execute()
+                }, prefer="return=minimal")
+                if notification_error:
+                    print("[follow] notification could not be saved")
             except Exception as ne:
                 print(f"[follow] notification failed: {ne}")
         try:
