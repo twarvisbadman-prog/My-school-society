@@ -19,10 +19,7 @@
 </main>
 {% if is_authenticated %}
 <script>
-const USERNAME={{ username|default:""|escapejs|safe|json_script:"username-data" }};
-</script>
-<script>
-const myUsername=JSON.parse(document.getElementById('username-data').textContent);
+const myUsername="{{ username|default:""|escapejs }}";
 let activeUser=null, activeTab='inbox';
 const peopleEl=document.getElementById('people'), messagesEl=document.getElementById('messages'), headEl=document.getElementById('chatHead'), inputEl=document.getElementById('messageInput'), sendBtn=document.getElementById('sendBtn');
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
