@@ -18,6 +18,7 @@ from django import forms
 from django.urls import path
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.utils.deprecation import MiddlewareMixin
+from django.utils.http import url_has_allowed_host_and_scheme
 from supabase import create_client, Client
 import boto3
 from botocore.config import Config
@@ -74,7 +75,7 @@ CHRISTMAS_AUDIO_FILE = env("CHRISTMAS_AUDIO_FILE", "chrismax.mp3")
 # Recommended on Vercel, where function responses are limited to ~4.5 MB.
 CHRISTMAS_AUDIO_URL = env("CHRISTMAS_AUDIO_URL")
 
-_allowed = env("ALLOWED_HOSTS", "*")
+_allowed = env("ALLOWED_HOSTS", "localhost,127.0.0.1")
 ALLOWED_HOSTS = [h.strip() for h in _allowed.split(",") if h.strip()]
 
 _csrf = env("CSRF_TRUSTED_ORIGINS", "https://*.onrender.com,https://*.vercel.app,http://localhost:8000")
@@ -960,6 +961,10 @@ def login_view(request):
                     supabase.table("users").update({"username": auto_username}).eq("id", user.id).execute()
             update_streak(user.id, force=True)
             next_url = request.GET.get("next", "/dashboard/")
+            if not url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
+                next_url = "/dashboard/"
             response = redirect(next_url)
             response.set_cookie("sb-access-token", session.access_token,
                                 httponly=True, secure=True, max_age=60*60*24*7, samesite="Lax")
@@ -1519,7 +1524,6 @@ def favicon(request):
     return HttpResponse(status=204)
 
 
-@csrf_exempt
 def update_passcode(request, id):
     if not is_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
@@ -1542,7 +1546,6 @@ def update_passcode(request, id):
         return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
-@csrf_exempt
 def update_metadata(request, id):
     if not is_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
@@ -1674,7 +1677,6 @@ def admin_users(request):
     })
 
 
-@csrf_exempt
 def admin_user_delete(request, user_id):
     if not is_admin(request):
         return JsonResponse({"success": False, "error": "Not authorized"}, status=403)
