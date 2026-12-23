@@ -36,10 +36,14 @@ async function loadTab(tab){activeTab=tab;document.querySelectorAll('.tab').forE
   peopleEl.innerHTML=users.map(u=>'<div class="person" data-id="'+esc(u.id)+'" data-name="'+esc(u.full_name||u.username||'Student')+'">'+avatar(u)+'<div class="person-main"><div class="person-name">'+esc(u.full_name||u.username||'Student')+'</div><div class="sub">'+esc(u.preview||('@'+(u.username||'student')) )+'</div></div><button class="action" type="button">Message</button></div>').join('');
  }catch(e){showEmpty('Could not load '+tab+'. '+e.message);}
 }
-async function openChat(id,name){activeUser=id;headEl.textContent=name;inputEl.disabled=false;sendBtn.disabled=false;messagesEl.innerHTML='<div class="empty">Loading messages…</div>';
+async function openChat(id,name){activeUser=id;headEl.textContent=name;inputEl.disabled=true;sendBtn.disabled=true;messagesEl.innerHTML='<div class="empty">Loading messages…</div>';
  try{const d=await api('/api/dm/messages/'+encodeURIComponent(id)+'/');headEl.textContent=d.user.full_name||d.user.username||name;
- messagesEl.innerHTML=(d.messages||[]).length?(d.messages||[]).map(m=>'<div class="bubble '+(String(m.sender_id)===String(d.my_id)?'mine':'')+'">'+esc(m.message)+'<span class="time">'+new Date(m.created_at).toLocaleString()+'</span></div>').join(''):'<div class="empty">No messages yet. Say hello 👋</div>';messagesEl.scrollTop=messagesEl.scrollHeight;
- }catch(e){messagesEl.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+ messagesEl.innerHTML=(d.messages||[]).length?(d.messages||[]).map(m=>'<div class="bubble '+(String(m.sender_id)===String(d.my_id)?'mine':'')+'">'+esc(m.message)+'<span class="time">'+new Date(m.created_at).toLocaleString()+'</span></div>').join(''):'<div class="empty">No messages yet. Say hello 👋</div>';
+ inputEl.disabled=!d.can_send;sendBtn.disabled=!d.can_send;
+ if(!d.can_send){messagesEl.innerHTML+='<div class="empty">This student only accepts messages from mutual followers. Follow each other to reply.</div>';inputEl.placeholder='Follow each other to send a message';}
+ else{inputEl.placeholder='Write a message…';}
+ messagesEl.scrollTop=messagesEl.scrollHeight;
+ }catch(e){messagesEl.innerHTML='<div class="empty">'+esc(e.message)+'</div>';inputEl.disabled=true;sendBtn.disabled=true;}
 }
 peopleEl.addEventListener('click',e=>{const p=e.target.closest('.person');if(p)openChat(p.dataset.id,p.dataset.name);});
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>loadTab(b.dataset.tab)));
@@ -51,11 +55,8 @@ sendBtn.addEventListener('click',send);inputEl.addEventListener('keydown',e=>{if
  await loadTab('inbox');
  const target=new URLSearchParams(window.location.search).get('user');
  if(target){
-   try{
-     const d=await api('/api/dm/messages/'+encodeURIComponent(target)+'/');
-     const u=d.user||{};
-     await openChat(target,u.full_name||u.username||'Student');
-   }catch(e){messagesEl.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+   try{await openChat(target,'Student');}
+   catch(e){messagesEl.innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
  }
 })();
 </script>{% endif %}
