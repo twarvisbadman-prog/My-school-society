@@ -2473,6 +2473,7 @@ def api_christmas_audio(request):
 # CHAT + PUSH MODULES (imported last: they use helpers defined above)
 # ============================================================
 import chat
+import dm
 import push
 import fastupload  # direct-to-R2 fast uploads (login optional)
 
@@ -2496,6 +2497,7 @@ urlpatterns = [
     path("dashboard/", dashboard_view, name="dashboard"),
     path("leaderboard/", leaderboard_view, name="leaderboard"),
     path("community/", community_view, name="community"),
+    path("social/", dm.social_view, name="social"),
     path("profile/<str:username>/", profile_view, name="profile"),
 
     # QUIZ
@@ -2527,6 +2529,9 @@ urlpatterns = [
     path("api/notifications/read/", api_mark_notifications_read, name="api_mark_notifications_read"),
     path("api/followers/<str:username>/", api_list_followers, name="api_list_followers"),
     path("api/following/<str:username>/", api_list_following, name="api_list_following"),
+    path("api/dm/inbox/", dm.api_dm_inbox, name="api_dm_inbox"),
+    path("api/dm/messages/<str:user_id>/", dm.api_dm_messages, name="api_dm_messages"),
+    path("api/dm/send/", dm.api_dm_send, name="api_dm_send"),
 
     # CHAT
     path("chat/", chat.chat_view, name="chat"),
