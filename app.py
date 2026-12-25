@@ -104,7 +104,14 @@ if not SUPABASE_KEY.startswith("eyJ"):
 # DJANGO SETTINGS
 # ============================================================
 class SidebarAssetsMiddleware(MiddlewareMixin):
-    """Attach the shared soft-white navigation to every rendered HTML page."""
+    """Put the shared header and menu styles directly inside every HTML page,
+    so a missing or cached static file can never leave the header unstyled."""
+    @staticmethod
+    def _asset(name):
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+        with open(os.path.join(folder, name), "rb") as f:
+            return f.read()
+
     def process_response(self, request, response):
         try:
             content_type = response.get("Content-Type", "")
@@ -112,18 +119,21 @@ class SidebarAssetsMiddleware(MiddlewareMixin):
             if (response.status_code < 400 and content_type.startswith("text/html")
                     and not path.startswith(("/api/", "/static/", "/sw.js"))):
                 body = response.content
-                if b"</head>" in body and b"/static/sidebar.css" not in body:
+                if b"</head>" in body and b'id="sh-shell-css"' not in body:
+                    theme = b'<link rel="stylesheet" href="/static/theme.css?v=2">'
+                    if theme in body:
+                        body = body.replace(theme, b"<style>" + self._asset("theme.css") + b"</style>", 1)
                     body = body.replace(
                         b"</head>",
-                        b'<link rel="stylesheet" href="/static/sidebar.css?v=5"></head>',
+                        b'<style id="sh-shell-css">' + self._asset("sidebar.css") + b"</style></head>",
                         1,
                     )
-                if b"</body>" in body and b"/static/sidebar.js" not in body:
-                    body = body.replace(
-                        b"</body>",
-                        b'<script src="/static/sidebar.js?v=5" defer></script></body>',
-                        1,
-                    )
+                    theme_js = b'<script src="/static/theme.js?v=1"></script>'
+                    if theme_js in body:
+                        body = body.replace(theme_js, b"<script>" + self._asset("theme.js") + b"</script>", 1)
+                    head, sep, tail = body.rpartition(b"</body>")
+                    if sep:
+                        body = head + b"<script>" + self._asset("sidebar.js") + b"</script></body>" + tail
                 response.content = body
                 if "Content-Length" in response:
                     del response["Content-Length"]
