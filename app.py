@@ -103,6 +103,35 @@ if not SUPABASE_KEY.startswith("eyJ"):
 # ============================================================
 # DJANGO SETTINGS
 # ============================================================
+class SidebarAssetsMiddleware(MiddlewareMixin):
+    """Attach the shared soft-white navigation to every rendered HTML page."""
+    def process_response(self, request, response):
+        try:
+            content_type = response.get("Content-Type", "")
+            path = getattr(request, "path", "")
+            if (response.status_code < 400 and content_type.startswith("text/html")
+                    and not path.startswith(("/api/", "/static/", "/sw.js"))):
+                body = response.content
+                if b"</head>" in body and b"/static/sidebar.css" not in body:
+                    body = body.replace(
+                        b"</head>",
+                        b'<link rel="stylesheet" href="/static/sidebar.css?v=3"></head>',
+                        1,
+                    )
+                if b"</body>" in body and b"/static/sidebar.js" not in body:
+                    body = body.replace(
+                        b"</body>",
+                        b'<script src="/static/sidebar.js?v=3" defer></script></body>',
+                        1,
+                    )
+                response.content = body
+                if "Content-Length" in response:
+                    del response["Content-Length"]
+        except Exception as exc:
+            print(f"[sidebar-assets] {exc}")
+        return response
+
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 if not settings.configured:
@@ -117,6 +146,7 @@ if not settings.configured:
             "django.middleware.csrf.CsrfViewMiddleware",
             "django.middleware.clickjacking.XFrameOptionsMiddleware",
             "app.SessionMiddleware",
+            "app.SidebarAssetsMiddleware",
         ],
         TEMPLATES=[{
             "BACKEND": "django.template.backends.django.DjangoTemplates",
