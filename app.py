@@ -2654,6 +2654,9 @@ urlpatterns = [
     path("about/aboutcreator.html", aboutcreator_view, name="aboutcreator_nested"),
     path("about/aboutcreator/", aboutcreator_view, name="aboutcreator_nested_alt"),
 
+    # STATIC ASSETS (served by the Python app on Vercel)
+    path("static/<path:subpath>", serve_subfolder_file, name="static_assets"),
+
     # ROOT FILE SERVER (must be LAST)
     path("<str:filename>", serve_root_file, name="root_file"),
 ]
