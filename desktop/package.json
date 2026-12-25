@@ -1,0 +1,52 @@
+{
+  "name": "student-hub-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Student Hub desktop application for Windows",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "overrides": {
+    "tar": "^8.0.0"
+  },
+  "build": {
+    "appId": "com.twarvis.studenthub.desktop",
+    "productName": "Student Hub",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "resources"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "offline.html",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "Student-Hub-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Student Hub",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Student-Hub-Portable-${version}-${arch}.${ext}"
+    }
+  }
+}
