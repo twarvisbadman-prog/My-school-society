@@ -26,6 +26,35 @@ sidebar.innerHTML='<div class="sh-head"><img src="/logo.png" alt=""><strong>Stud
 let trigger=document.getElementById("menuToggle");
 if(!trigger){trigger=document.createElement("button");trigger.type="button";trigger.className="sh-menu-trigger";if(!document.querySelector("nav#nav"))document.body.appendChild(trigger)}
 trigger.classList.add("sh-burger");trigger.setAttribute("aria-label","Open menu");trigger.innerHTML=svg(I.menu);
+// one top bar for every page: logo, messages, notifications, streak, profile, menu
+if(!/^\/(login|signup|forgot-password|reset-password|auth|chat|social|scanner|view|text)(\/|$)/.test(location.pathname)){
+const el=(tag,cls,html)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(html)n.innerHTML=html;return n};
+let nav=document.querySelector("nav.mainnav");
+if(!nav){nav=el("nav","mainnav sh-made");const old=document.querySelector("nav#nav");if(old)old.style.display="none";document.body.prepend(nav);document.body.classList.add("sh-has-header")}
+const bar=el("div","sh-bar",'<a class="sh-logo" href="/"><img src="/logo.png" alt="Student Hub"></a><div class="sh-actions"></div>'),acts=bar.lastChild;
+nav.appendChild(bar);nav.classList.add("sh-ready");acts.appendChild(trigger);trigger.classList.remove("sh-menu-trigger");
+const bell='<path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 8H3c0-1 3-1 3-8M10 21h4"/>';
+fetch("/api/me/",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
+if(!d.logged_in||!d.profile)return;const p=d.profile,name=p.username||p.full_name||"S";
+const msg=el("a","sh-icon",svg(I.mail));msg.href="/social/";msg.setAttribute("aria-label","Messages");
+const bb=el("button","sh-icon",svg(bell)+'<b hidden></b>');bb.type="button";bb.setAttribute("aria-label","Notifications");
+const streak=el("a","sh-streak");streak.href="/quiz/";streak.textContent="🔥 "+(p.current_streak||0);
+const me=el("a","sh-avatar");me.href=p.username?"/profile/"+encodeURIComponent(p.username)+"/":"/dashboard/";me.setAttribute("aria-label","Profile");
+if(p.avatar_url){const im=el("img");im.src=p.avatar_url;im.alt="";me.appendChild(im)}else me.textContent=name[0].toUpperCase();
+[msg,bb,streak,me].forEach(n=>acts.insertBefore(n,trigger));
+const panel=el("div","sh-notifs");panel.hidden=true;nav.appendChild(panel);
+const badge=bb.querySelector("b"),csrf=()=>(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||"";
+const read=body=>fetch("/api/notifications/read/",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf()},body:JSON.stringify(body)}).catch(()=>{});
+const load=()=>fetch("/api/notifications/",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{if(!data)return;
+badge.hidden=!data.unread_count;badge.textContent=data.unread_count>99?"99+":data.unread_count;panel.textContent="";
+const list=data.notifications||[];if(!list.length){panel.appendChild(el("p")).textContent="No notifications yet";return}
+list.forEach(n=>{const a=el("a",n.is_read?"":"unread"),u=n.actor&&n.actor.username;a.href=n.type==="message"&&n.reference_id?"/social/?user="+encodeURIComponent(n.reference_id):u?"/profile/"+encodeURIComponent(u)+"/":"#";a.textContent=n.message||"Interaction";
+a.addEventListener("click",e=>{e.preventDefault();read({notification_id:n.id}).then(()=>{location.href=a.href})});panel.appendChild(a)})}).catch(()=>{});
+bb.addEventListener("click",e=>{e.stopPropagation();panel.hidden=!panel.hidden;if(!panel.hidden)load()});
+document.addEventListener("click",e=>{if(!panel.contains(e.target))panel.hidden=true});
+load();
+}).catch(()=>{});
+}
 const path=location.pathname.replace(/\/+$/,"")||"/";
 sidebar.querySelectorAll(".sh-nav>a").forEach(a=>{if((a.getAttribute("href").replace(/\/+$/,"")||"/")===path)a.setAttribute("aria-current","page")});
 const themeBtn=sidebar.querySelector(".sh-theme"),label=themeBtn.querySelector("span");
