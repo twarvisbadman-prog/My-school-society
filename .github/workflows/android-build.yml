@@ -63,9 +63,32 @@ jobs:
       - name: Sync Capacitor assets
         run: npx cap sync android
 
+      - name: Configure Maven mirror
+        run: |
+          cat > /tmp/maven-mirror.init.gradle <<'EOF'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url 'https://repo.huaweicloud.com/repository/maven/' }
+            }
+          }
+          settingsEvaluated { settings ->
+            settings.dependencyResolutionManagement.repositories {
+              maven { url 'https://repo.huaweicloud.com/repository/maven/' }
+            }
+          }
+          allprojects {
+            buildscript.repositories {
+              maven { url 'https://repo.huaweicloud.com/repository/maven/' }
+            }
+            repositories {
+              maven { url 'https://repo.huaweicloud.com/repository/maven/' }
+            }
+          }
+          EOF
+
       - name: Build debug APK
         working-directory: mobile/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon --init-script /tmp/maven-mirror.init.gradle assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
