@@ -1,7 +1,7 @@
 (()=>{const init=()=>{
 const root=document.documentElement;if(root.dataset.shSidebarReady)return;root.dataset.shSidebarReady="1";
 const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-const I={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',upload:'<path d="M12 5v14M5 12h14"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 7M18 15c2 1 3 3 3 5"/>',mail:'<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',book:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>',scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/>',chat:'<path d="M21 12a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4z"/>',calc:'<path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>',moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+const I={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',upload:'<path d="M12 5v14M5 12h14"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 7M18 15c2 1 3 3 3 5"/>',mail:'<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',book:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>',scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/>',chat:'<path d="M21 12a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4z"/>',calc:'<path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
 // read sign-in state from the page before the old menu is replaced
 const pill=document.querySelector('.mainnav .profile-pill,.mobile-user-card,.profile-edit-link');
 const loggedIn=!!(pill||document.getElementById("userPillBtn"));
@@ -33,6 +33,9 @@ let nav=document.querySelector("nav.mainnav");
 if(!nav){nav=el("nav","mainnav sh-made");const old=document.querySelector("nav#nav");if(old)old.style.display="none";document.body.prepend(nav);document.body.classList.add("sh-has-header")}
 const bar=el("div","sh-bar",'<a class="sh-logo" href="/"><img src="/logo.png" alt="Student Hub"></a><div class="sh-actions"></div>'),acts=bar.lastChild;
 nav.appendChild(bar);nav.classList.add("sh-ready");acts.appendChild(trigger);trigger.classList.remove("sh-menu-trigger");
+const mode=el("button","sh-icon sh-mode");mode.type="button";mode.setAttribute("aria-label","Switch light or dark mode");
+const paint=()=>{mode.innerHTML=svg(root.getAttribute("data-theme")==="dark"?I.sun:I.moon)};
+mode.addEventListener("click",()=>themeBtn.click());new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:["data-theme"]});acts.insertBefore(mode,trigger);paint();
 const bell='<path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 8H3c0-1 3-1 3-8M10 21h4"/>';
 fetch("/api/me/",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
 if(!d.logged_in||!d.profile)return;const p=d.profile,name=p.username||p.full_name||"S";
@@ -41,7 +44,7 @@ const bb=el("button","sh-icon",svg(bell)+'<b hidden></b>');bb.type="button";bb.s
 const streak=el("a","sh-streak");streak.href="/quiz/";streak.textContent="🔥 "+(p.current_streak||0);
 const me=el("a","sh-avatar");me.href=p.username?"/profile/"+encodeURIComponent(p.username)+"/":"/dashboard/";me.setAttribute("aria-label","Profile");
 if(p.avatar_url){const im=el("img");im.src=p.avatar_url;im.alt="";me.appendChild(im)}else me.textContent=name[0].toUpperCase();
-[msg,bb,streak,me].forEach(n=>acts.insertBefore(n,trigger));
+[msg,bb].forEach(n=>acts.insertBefore(n,mode));[streak,me].forEach(n=>acts.insertBefore(n,trigger));
 const panel=el("div","sh-notifs");panel.hidden=true;nav.appendChild(panel);
 const badge=bb.querySelector("b"),csrf=()=>(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||"";
 const read=body=>fetch("/api/notifications/read/",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRFToken":csrf()},body:JSON.stringify(body)}).catch(()=>{});
