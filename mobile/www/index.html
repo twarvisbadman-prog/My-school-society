@@ -3,52 +3,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#176b43">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0d6b43">
+  <meta name="color-scheme" content="light">
   <title>Student Hub</title>
   <style>
-    :root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17251d;background:#f6faf7}
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#14231b;background:#f4f8f5;font-synthesis:none}
     *{box-sizing:border-box}
-    body{min-height:100svh;margin:0;display:grid;place-items:center;padding:24px}
-    main{width:min(100%,360px);text-align:center}
-    .mark{width:72px;height:72px;margin:0 auto 22px;border-radius:22px;background:#176b43;color:white;display:grid;place-items:center;font-size:30px;font-weight:800;box-shadow:0 12px 32px #176b4330}
-    h1{font-size:25px;margin:0 0 8px}
-    p{color:#617168;line-height:1.6;margin:0}
-    .track{height:4px;margin:28px auto 0;max-width:180px;background:#dce9df;border-radius:9px;overflow:hidden}
-    .track:after{content:"";display:block;width:40%;height:100%;background:#218653;border-radius:9px;animation:move 1.2s ease-in-out infinite alternate}
-    @keyframes move{to{transform:translateX(150%)}}
-    .retry{display:none;margin-top:22px;border:0;border-radius:12px;background:#176b43;color:#fff;padding:12px 20px;font:inherit;font-weight:700}
-    .offline .track{display:none}.offline .retry{display:inline-block}
-    @media(prefers-color-scheme:dark){:root{color:#f3f8f4;background:#101a14}p{color:#aabbb0}.track{background:#29392e}}
+    body{margin:0;min-height:100svh;background:linear-gradient(160deg,#e8f4ec 0,#f7faf8 42%,#f3f7f4 100%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+    .wrap{width:min(100%,560px);margin:auto;padding:22px 18px 30px}
+    header{display:flex;align-items:center;gap:13px;padding:10px 2px 24px}
+    .logo{width:50px;height:50px;border-radius:17px;background:linear-gradient(145deg,#13804e,#075b38);display:grid;place-items:center;color:white;font-weight:900;font-size:20px;letter-spacing:-1px;box-shadow:0 9px 22px #075b382b}
+    .brand{font-size:19px;font-weight:850;letter-spacing:-.6px}.tag{font-size:12px;color:#648071;margin-top:3px}
+    .hero{background:linear-gradient(135deg,#0b603b,#168451);color:white;border-radius:25px;padding:24px 22px;box-shadow:0 14px 32px #0c6b4030;position:relative;overflow:hidden}
+    .hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #ffffff22;border-radius:50%;right:-60px;top:-75px;box-shadow:0 0 0 22px #ffffff0b,0 0 0 45px #ffffff08}
+    .eyebrow{text-transform:uppercase;font-size:10px;letter-spacing:1.6px;font-weight:800;color:#c5ead4}
+    h1{font-size:26px;line-height:1.15;letter-spacing:-1px;margin:9px 0 8px;max-width:300px}
+    .hero p{font-size:13px;line-height:1.55;color:#d8f0e1;margin:0;max-width:310px}
+    .section{display:flex;align-items:center;justify-content:space-between;margin:25px 2px 12px}
+    .section h2{font-size:15px;margin:0;font-weight:800}.section span{font-size:11px;color:#71877a}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+    a.tile{min-height:112px;background:#fff;border:1px solid #e3ece5;border-radius:19px;padding:16px;text-decoration:none;color:inherit;box-shadow:0 4px 13px #183e2610;display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s}
+    a.tile:active{transform:scale(.975)}
+    .ico{width:35px;height:35px;border-radius:12px;background:#e9f5ed;display:grid;place-items:center;font-size:18px}
+    .tile strong{font-size:13px;margin-top:12px}.tile small{font-size:10px;color:#75877b;margin-top:3px}
+    .wide{grid-column:1/-1;min-height:75px!important;flex-direction:row!important;align-items:center}
+    .wide .left{display:flex;align-items:center;gap:12px}.wide .ico{flex:0 0 35px}
+    .arrow{font-size:20px;color:#8ba094}
+    .foot{text-align:center;color:#84968b;font-size:10px;padding:24px 0 4px}
+    .offline{display:none;margin-top:16px;background:#fff5e8;border:1px solid #f3d8b6;border-radius:14px;padding:13px;color:#754b20;font-size:12px;line-height:1.5}
+    @media(min-width:440px){.wrap{padding-left:22px;padding-right:22px}.grid{gap:13px}}
   </style>
 </head>
 <body>
-  <main id="app">
-    <div class="mark" aria-hidden="true">SH</div>
-    <h1>Student Hub</h1>
-    <p id="status" role="status">Connecting securely to your learning community…</p>
-    <div class="track" aria-hidden="true"></div>
-    <button class="retry" id="retry" type="button">Try again</button>
+  <main class="wrap">
+    <header><div class="logo">SH</div><div><div class="brand">Student Hub</div><div class="tag">Your learning community</div></div></header>
+    <section class="hero"><div class="eyebrow">Learn · Share · Grow</div><h1>Everything for your studies, in one place.</h1><p>Discover notes, share knowledge, practise with quizzes and connect with other students.</p></section>
+    <div class="section"><h2>Quick access</h2><span>Choose where to go</span></div>
+    <section class="grid" aria-label="Student Hub sections">
+      <a class="tile" href="https://twarvis.cc.cd/browse/"><div class="ico">📚</div><div><strong>Browse notes</strong><br><small>Find learning materials</small></div></a>
+      <a class="tile" href="https://twarvis.cc.cd/upload/"><div class="ico">⬆️</div><div><strong>Upload notes</strong><br><small>Share your resources</small></div></a>
+      <a class="tile" href="https://twarvis.cc.cd/community/"><div class="ico">👥</div><div><strong>Community</strong><br><small>Learn together</small></div></a>
+      <a class="tile" href="https://twarvis.cc.cd/quiz/"><div class="ico">🧠</div><div><strong>Quizzes</strong><br><small>Test your knowledge</small></div></a>
+      <a class="tile" href="https://twarvis.cc.cd/social/"><div class="ico">💬</div><div><strong>Messages</strong><br><small>Connect with students</small></div></a>
+      <a class="tile" href="https://twarvis.cc.cd/leaderboard/"><div class="ico">🏆</div><div><strong>Leaderboard</strong><br><small>See top contributors</small></div></a>
+      <a class="tile wide" href="https://twarvis.cc.cd/"><div class="left"><div class="ico">🔐</div><div><strong>Open Student Hub</strong><br><small>Sign in or create your account</small></div></div><span class="arrow">›</span></a>
+    </section>
+    <div class="offline" id="offline">You appear to be offline. Connect to the internet to use your Student Hub account and learning resources.</div>
+    <div class="foot">Student Hub · Made for students</div>
   </main>
   <script>
-    (function () {
-      'use strict';
-      var destination = 'https://twarvis.cc.cd/';
-      var status = document.getElementById('status');
-      var root = document.getElementById('app');
-      var retry = document.getElementById('retry');
-      function openSite() {
-        status.textContent = 'Opening Student Hub…';
-        window.location.replace(destination);
-      }
-      retry.addEventListener('click', openSite);
-      window.setTimeout(function () {
-        if (window.location.hostname !== 'twarvis.cc.cd') {
-          root.classList.add('offline');
-          status.textContent = 'Student Hub could not be opened. Check your internet connection and try again.';
-        }
-      }, 12000);
-      openSite();
+    (function(){
+      var box=document.getElementById('offline');
+      function update(){box.style.display=navigator.onLine?'none':'block';}
+      window.addEventListener('online',update);window.addEventListener('offline',update);update();
+      document.querySelectorAll('a.tile').forEach(function(link){
+        link.addEventListener('click',function(){if(!navigator.onLine){box.style.display='block';}});
+      });
     }());
   </script>
 </body>
