@@ -1,0 +1,100 @@
+name: Build and publish Student Hub apps
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: student-hub-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm install
+      - name: Audit dependencies
+        working-directory: mobile
+        run: npm audit --audit-level=high
+      - name: Generate and sync Android project
+        working-directory: mobile
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Build APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Prepare APK
+        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk Student-Hub-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: student-hub-android
+          path: Student-Hub-Android.apk
+          retention-days: 7
+  windows:
+    name: Build Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm install
+      - name: Audit dependencies
+        working-directory: desktop
+        run: npm audit --audit-level=high
+      - name: Build Windows packages
+        working-directory: desktop
+        run: npm run dist:win
+      - name: Prepare Windows installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem desktop/dist/*-Setup.exe | Select-Object -First 1
+          if (-not $setup) { throw "Windows setup EXE was not produced." }
+          Copy-Item $setup.FullName Student-Hub-Windows-Setup.exe
+          $portable = Get-ChildItem desktop/dist/*Portable*.exe | Select-Object -First 1
+          if ($portable) { Copy-Item $portable.FullName Student-Hub-Windows-Portable.exe }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: student-hub-windows
+          path: |
+            Student-Hub-Windows-Setup.exe
+            Student-Hub-Windows-Portable.exe
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    name: Publish stable downloads
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+      - name: Publish GitHub release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-files/student-hub-android/Student-Hub-Android.apk
+            release-files/student-hub-windows/Student-Hub-Windows-Setup.exe
+            release-files/student-hub-windows/Student-Hub-Windows-Portable.exe
