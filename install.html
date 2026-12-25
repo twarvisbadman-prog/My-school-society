@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2e8b57">
+<title>Install Student Hub</title>
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{color-scheme:light;--green:#23834d;--ink:#14251b;--muted:#68766e;--line:#e5ece7;--surface:#fff;--bg:#f5f8f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+header{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 1080px)/2));position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px;font-weight:900;text-decoration:none;color:var(--ink)}.brand img{width:38px;height:38px;object-fit:contain}
+header>a:last-child{color:var(--green);font-weight:700;text-decoration:none}
+main{max-width:940px;margin:52px auto;padding:0 20px 60px}.hero{text-align:center;margin-bottom:32px}.eyebrow{display:inline-flex;gap:8px;align-items:center;color:var(--green);font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#e8f5ec;padding:9px 13px;border-radius:99px}
+h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.055em;margin:18px 0 12px}.hero p{color:var(--muted);line-height:1.7;max-width:620px;margin:auto}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,34px);box-shadow:0 18px 50px #183d2410}
+.panel h2{font-size:1.15rem;margin:0 0 7px}.sub{color:var(--muted);font-size:.9rem;line-height:1.6;margin:0 0 22px}
+.devices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.device{border:1.5px solid var(--line);border-radius:18px;background:#fff;padding:22px;text-align:left;cursor:pointer;transition:.2s;color:var(--ink)}.device:hover,.device[aria-pressed=true]{border-color:var(--green);background:#f2faf4;transform:translateY(-2px)}.device .ico{width:48px;height:48px;display:grid;place-items:center;background:#e8f5ec;color:var(--green);border-radius:14px;font-size:1.4rem;margin-bottom:15px}.device strong{display:block;font-size:1.05rem}.device small{display:block;color:var(--muted);margin-top:6px;line-height:1.5}
+.result{display:none;margin-top:20px;border:1px solid var(--line);border-radius:18px;padding:22px;background:#fbfdfb}.result.active{display:block}.result h3{margin:0 0 8px}.result p{color:var(--muted);line-height:1.65;font-size:.9rem}.download{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--green);color:white;text-decoration:none;padding:14px 22px;border-radius:12px;font-weight:800;margin-top:8px}.download:hover{filter:brightness(.94)}.download[aria-disabled=true]{opacity:.5;pointer-events:none}
+.notice{display:flex;gap:12px;padding:15px;background:#fff8e8;border:1px solid #f3e4bd;color:#74531a;border-radius:14px;font-size:.84rem;line-height:1.6;margin-top:18px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}.step{background:#f5f8f6;border-radius:14px;padding:15px}.step b{display:block;font-size:.84rem;margin-bottom:5px}.step span{font-size:.78rem;color:var(--muted);line-height:1.5}
+.qr{display:flex;gap:15px;align-items:center;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.qr img{width:92px;height:92px;border:1px solid var(--line);border-radius:10px}.qr p{font-size:.8rem;color:var(--muted);line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:0 20px 30px}
+@media(max-width:600px){main{margin:32px auto}.devices{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.qr{align-items:flex-start}header{height:62px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/logo.png" alt="">Student Hub</a><a href="/">Back to website <i class="fas fa-arrow-right"></i></a></header>
+<main>
+<section class="hero"><span class="eyebrow"><i class="fas fa-download"></i> Official app downloads</span><h1>Take Student Hub with you.</h1><p>Choose the device you want to install Student Hub on. We’ll show you the correct app and installation steps.</p></section>
+<section class="panel">
+<h2>Which device are you using?</h2><p class="sub">Select Android phone or Windows PC to see the matching download.</p>
+<div class="devices">
+<button class="device" id="androidChoice" type="button" aria-pressed="false"><span class="ico"><i class="fab fa-android"></i></span><strong>Android phone</strong><small>Install the Student Hub APK on Android 8.0 or later.</small></button>
+<button class="device" id="windowsChoice" type="button" aria-pressed="false"><span class="ico"><i class="fab fa-windows"></i></span><strong>Windows PC</strong><small>Install Student Hub on a 64-bit Windows computer.</small></button>
+</div>
+<div class="result" id="androidResult" aria-live="polite">
+<h3><i class="fab fa-android"></i> Student Hub for Android</h3>
+<p>Download the APK, open it on your phone, and follow Android’s installation prompt. If Android asks, allow installation from this browser or file manager. Only install APK files downloaded from this official Student Hub page.</p>
+<a class="download" href="https://github.com/twarvisbadman-prog/My-school-society/releases/latest/download/Student-Hub-Android.apk"><i class="fas fa-download"></i> Download Android APK</a>
+<div class="steps"><div class="step"><b>1. Download</b><span>Tap the APK download button.</span></div><div class="step"><b>2. Open</b><span>Open the downloaded APK file.</span></div><div class="step"><b>3. Install</b><span>Confirm Install and launch Student Hub.</span></div></div>
+<div class="notice"><i class="fas fa-circle-info"></i><span>Important: this first Android release is a secure app shell for the live Student Hub website. An internet connection is required for login, notes, uploads, and other online services. Offline access to the full platform is not yet implemented.</span></div>
+</div>
+<div class="result" id="windowsResult" aria-live="polite">
+<h3><i class="fab fa-windows"></i> Student Hub for Windows</h3>
+<p>Download the Windows installer, run it, and follow the setup instructions. The portable version can run without a normal installation.</p>
+<a class="download" href="https://github.com/twarvisbadman-prog/My-school-society/releases/latest/download/Student-Hub-Windows-Setup.exe"><i class="fas fa-download"></i> Download Windows installer</a>
+<div class="steps"><div class="step"><b>1. Download</b><span>Save the Windows setup file.</span></div><div class="step"><b>2. Run setup</b><span>Open the downloaded installer.</span></div><div class="step"><b>3. Finish</b><span>Complete setup and open Student Hub.</span></div></div>
+<div class="notice"><i class="fas fa-circle-info"></i><span>Important: the Windows app also connects to the live Student Hub website. Internet is required for platform features; the offline screen only appears if the site cannot be reached.</span></div>
+</div>
+<div class="qr"><img alt="QR code for Student Hub app downloads" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Ftwarvis.cc.cd%2Finstall.html"><p><b>Installing from another device?</b><br>Scan this QR code with your phone camera to open this official download page.</p></div>
+</section>
+</main>
+<footer>Student Hub · Built in Tanzania · <a href="/" style="color:var(--green)">twarvis.cc.cd</a></footer>
+<script>
+(function(){
+ const android=document.getElementById('androidChoice'),windows=document.getElementById('windowsChoice');
+ const ar=document.getElementById('androidResult'),wr=document.getElementById('windowsResult');
+ function choose(kind){
+  const isAndroid=kind==='android';
+  android.setAttribute('aria-pressed',String(isAndroid));windows.setAttribute('aria-pressed',String(!isAndroid));
+  ar.classList.toggle('active',isAndroid);wr.classList.toggle('active',!isAndroid);
+  (isAndroid?ar:wr).scrollIntoView({behavior:'smooth',block:'nearest'});
+ }
+ android.addEventListener('click',()=>choose('android'));windows.addEventListener('click',()=>choose('windows'));
+ const ua=navigator.userAgent||'';
+ if(/Android/i.test(ua)) choose('android');
+ else if(/Windows/i.test(ua)) choose('windows');
+})();
+</script>
+</body>
+</html>
