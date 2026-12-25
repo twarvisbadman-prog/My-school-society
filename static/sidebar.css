@@ -30,3 +30,11 @@ body.sh-sidebar-open{overflow:hidden!important}
 @media(min-width:900px){#studentHubSidebar,#sidebar,.sidebar{width:318px!important;left:18px!important}}
 @media(max-height:560px){#studentHubSidebar,#sidebar,.sidebar{height:calc(100dvh - 20px)!important;min-height:0!important}}
 @media(prefers-reduced-motion:reduce){#studentHubSidebar,#sidebar,.sidebar,#sidebarOverlay,.sidebar-overlay{transition:none!important}}
+
+/* Fast, restrained cross-page transitions on browsers that support them */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:sh-page-out .10s ease both}
+::view-transition-new(root){animation:sh-page-in .16s ease both}
+@keyframes sh-page-out{to{opacity:.94}}
+@keyframes sh-page-in{from{opacity:.94}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}}
