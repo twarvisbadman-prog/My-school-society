@@ -115,13 +115,13 @@ class SidebarAssetsMiddleware(MiddlewareMixin):
                 if b"</head>" in body and b"/static/sidebar.css" not in body:
                     body = body.replace(
                         b"</head>",
-                        b'<link rel="stylesheet" href="/static/sidebar.css?v=4"></head>',
+                        b'<link rel="stylesheet" href="/static/sidebar.css?v=5"></head>',
                         1,
                     )
                 if b"</body>" in body and b"/static/sidebar.js" not in body:
                     body = body.replace(
                         b"</body>",
-                        b'<script src="/static/sidebar.js?v=4" defer></script></body>',
+                        b'<script src="/static/sidebar.js?v=5" defer></script></body>',
                         1,
                     )
                 response.content = body

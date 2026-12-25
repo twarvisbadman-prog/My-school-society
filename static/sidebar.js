@@ -1,19 +1,43 @@
-(()=>{const init=()=>{if(document.documentElement.dataset.shSidebarReady)return;document.documentElement.dataset.shSidebarReady="1";
-let overlay=document.querySelector("#sidebarOverlay,.sidebar-overlay");if(!overlay){overlay=document.createElement("div");overlay.id="sidebarOverlay";overlay.className="sidebar-overlay";document.body.appendChild(overlay)}
+(()=>{const init=()=>{
+const root=document.documentElement;if(root.dataset.shSidebarReady)return;root.dataset.shSidebarReady="1";
+const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const I={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',upload:'<path d="M12 5v14M5 12h14"/>',grid:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 7M18 15c2 1 3 3 3 5"/>',mail:'<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',book:'<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>',scan:'<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/>',chat:'<path d="M21 12a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4z"/>',calc:'<path d="M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',heart:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>',moon:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+// read sign-in state from the page before the old menu is replaced
+const pill=document.querySelector('.mainnav .profile-pill,.mobile-user-card,.profile-edit-link');
+const loggedIn=!!(pill||document.getElementById("userPillBtn"));
+const loggedOut=!loggedIn&&!!document.querySelector('a[href^="/login/"]');
+const profile=pill&&pill.getAttribute("href");
+const item=(h,l,i)=>'<a href="'+h+'">'+svg(I[i])+'<span>'+l+'</span></a>';
+let overlay=document.querySelector("#sidebarOverlay,.sidebar-overlay");if(!overlay){overlay=document.createElement("div");overlay.className="sidebar-overlay";document.body.appendChild(overlay)}overlay.id=overlay.id||"sidebarOverlay";
 let sidebar=document.querySelector("#studentHubSidebar,#sidebar,.sidebar");
-const links=[["/","Home","fa-house"],["/browse/","Browse Notes","fa-folder-open"],["/upload/","Upload Notes","fa-cloud-arrow-up"],["/dashboard/","Dashboard","fa-gauge-high"],["/quiz/","Daily Quiz","fa-bolt"],["/autoquiz/","AutoQuiz AI","fa-robot"],["/leaderboard/","Leaderboard","fa-trophy"],["/community/","Community","fa-users"],["/social/","Messages & Followers","fa-envelope"],["/free_course/","Free Courses","fa-graduation-cap"],["/scanner/","Document Scanner","fa-camera"],["/chat/","Chat with Friends","fa-comments"],["/calculator/","Calculator","fa-calculator"],["/about/","About Student Hub","fa-circle-info"],["/aboutcreator/","About Creator","fa-user-astronaut"],["/login/","Log In","fa-right-to-bracket"],["/signup/","Join Free","fa-user-plus"]];
-if(!sidebar){sidebar=document.createElement("aside");sidebar.id="studentHubSidebar";sidebar.className="sidebar";sidebar.innerHTML='<div class="sidebar-header"><div class="sh-sidebar-brand"><img src="/logo.png" alt=""><span>Student Hub</span></div><button type="button" aria-label="Close menu" class="sh-close"><i class="fas fa-xmark"></i></button></div><nav class="sidebar-nav"></nav><div class="sh-sidebar-footer">STUDENT HUB · LEARN • SHARE • GROW</div>';document.body.appendChild(sidebar);const nav=sidebar.querySelector("nav");for(const [href,label,ico] of links){const a=document.createElement("a");a.href=href;a.innerHTML='<span class="sb-left"><i class="fas '+ico+'"></i>'+label+'</span>';nav.appendChild(a)}}
-const header=sidebar.querySelector(".sidebar-header");if(header&&!header.querySelector(".sh-sidebar-brand")){const brand=document.createElement("div");brand.className="sh-sidebar-brand";brand.innerHTML='<img src="/logo.png" alt=""><span>Student Hub</span>';header.insertBefore(brand,header.firstChild)}
-let close=sidebar.querySelector("#closeSidebar,.sh-close");if(!close){close=document.createElement("button");close.className="sh-close";close.setAttribute("aria-label","Close menu");close.innerHTML='<i class="fas fa-xmark"></i>';header?.appendChild(close)}
-let nav=sidebar.querySelector(".sidebar-nav");if(nav&&!nav.querySelector(".sh-nav-group")){const anchors=[...nav.querySelectorAll("a")];const groups=[{label:"OVERVIEW",test:h=>["/","/dashboard/"].includes(h)},{label:"STUDY & TOOLS",test:h=>["/browse/","/upload/","/quiz/","/daily-quiz/","/autoquiz/","/free_course/","/scanner/","/calculator/"].includes(h)},{label:"COMMUNITY",test:h=>["/community/","/social/","/chat/","/leaderboard/"].includes(h)},{label:"MORE",test:h=>true}];for(const g of groups){const matched=anchors.filter(a=>!a.closest(".sh-nav-group")&&g.test(new URL(a.href,location.origin).pathname));if(!matched.length)continue;const wrap=document.createElement("section");wrap.className="sh-nav-group";const heading=document.createElement("div");heading.className="sh-nav-heading";heading.textContent=g.label;wrap.appendChild(heading);matched.forEach(a=>wrap.appendChild(a));nav.appendChild(wrap)}}
-let trigger=document.getElementById("menuToggle");if(!trigger){trigger=document.createElement("button");trigger.type="button";trigger.className="sh-menu-trigger";trigger.setAttribute("aria-label","Open navigation menu");trigger.innerHTML='<i class="fas fa-bars"></i>';document.body.appendChild(trigger)}else{trigger.classList.add("sh-menu-trigger");trigger.setAttribute("aria-label","Open navigation menu")}
-const path=location.pathname.replace(/\/+$/,"")||"/";sidebar.querySelectorAll(".sidebar-nav a").forEach(a=>{const href=new URL(a.href,location.origin).pathname.replace(/\/+$/,"")||"/";if(href===path){a.classList.add("active");a.setAttribute("aria-current","page")}else{a.classList.remove("active");a.removeAttribute("aria-current")}});
-const open=()=>{sidebar.classList.add("open");overlay.classList.add("active");document.body.classList.add("sh-sidebar-open");trigger.setAttribute("aria-expanded","true")};const shut=()=>{sidebar.classList.remove("open");overlay.classList.remove("active");document.body.classList.remove("sh-sidebar-open");trigger.setAttribute("aria-expanded","false")};
-trigger.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();open()},true);close.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();shut()},true);overlay.addEventListener("click",shut);document.addEventListener("keydown",e=>{if(e.key==="Escape")shut()});sidebar.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{if(a.origin===location.origin)shut()}));
-// Warm safe same-origin page navigations on intent, without delaying the current page.
-const warmed=new Set();
-const warmPage=(anchor)=>{try{if(!anchor||anchor.origin!==location.origin||anchor.target==="_blank"||anchor.hasAttribute("download"))return;const u=new URL(anchor.href);if(u.pathname.startsWith("/api/")||/logout|signout|delete|remove|unsubscribe/i.test(u.pathname))return;const key=u.href;if(warmed.has(key))return;warmed.add(key);const hint=document.createElement("link");hint.rel="prefetch";hint.as="document";hint.href=key;document.head.appendChild(hint);if(warmed.size>8){const first=warmed.values().next().value;warmed.delete(first)}}catch(_){}};
-sidebar.querySelectorAll("a").forEach(a=>{a.addEventListener("pointerenter",()=>warmPage(a),{passive:true});a.addEventListener("focus",()=>warmPage(a),{passive:true});a.addEventListener("touchstart",()=>warmPage(a),{passive:true,once:true})});
-document.querySelectorAll('a[href]').forEach(a=>{if(a.closest("#studentHubSidebar,#sidebar,.sidebar"))return;a.addEventListener("pointerenter",()=>warmPage(a),{passive:true,once:true})});
-
+if(!sidebar){sidebar=document.createElement("aside");sidebar.id="studentHubSidebar";sidebar.className="sidebar";document.body.appendChild(sidebar)}
+sidebar.innerHTML='<div class="sh-head"><img src="/logo.png" alt=""><strong>Student Hub</strong><button type="button" class="sh-close" aria-label="Close menu">'+svg(I.close)+'</button></div><nav class="sh-nav">'
++item("/","Home","home")+item("/browse/","Browse","search")+item("/upload/","Upload","upload")
++(loggedIn?item("/dashboard/","Dashboard","grid"):"")
++item("/quiz/","Daily Quiz","bolt")+item("/autoquiz/","AutoQuiz AI","spark")+item("/leaderboard/","Leaderboard","trophy")+item("/community/","Community","users")
++(loggedIn?item("/social/","Messages","mail"):"")
++item("/chat/","Chat","chat")+item("/free_course/","Free Courses","book")+item("/scanner/","Scanner","scan")+item("/calculator/","Calculator","calc")
++(profile?item(profile,"Profile","user"):"")
++item("/about/","About","info")+item("/aboutcreator/","About Creator","user")
++'<p class="sh-label">Preferences</p><button type="button" class="sh-theme">'+svg(I.moon)+'<span></span></button><hr>'
++item("https://wa.me/255740706007","Chat on WhatsApp","chat")+item("https://snippe.me/pay/support-student-hub","Support Us","heart")
++(loggedOut?'<div class="sh-auth"><a class="sh-in" href="/login/">Sign In</a><a class="sh-up" href="/signup/">Sign Up</a></div>':"")
++'<hr><small>© '+new Date().getFullYear()+' Student Hub · All rights reserved.</small></nav>';
+let trigger=document.getElementById("menuToggle");
+if(!trigger){trigger=document.createElement("button");trigger.type="button";trigger.className="sh-menu-trigger";if(!document.querySelector("nav#nav"))document.body.appendChild(trigger)}
+trigger.classList.add("sh-burger");trigger.setAttribute("aria-label","Open menu");trigger.innerHTML=svg(I.menu);
+const path=location.pathname.replace(/\/+$/,"")||"/";
+sidebar.querySelectorAll(".sh-nav>a").forEach(a=>{if((a.getAttribute("href").replace(/\/+$/,"")||"/")===path)a.setAttribute("aria-current","page")});
+const themeBtn=sidebar.querySelector(".sh-theme"),label=themeBtn.querySelector("span");
+const sync=()=>{label.textContent=root.getAttribute("data-theme")==="dark"?"Light Mode":"Dark Mode"};
+themeBtn.addEventListener("click",()=>{const page=document.getElementById("themeToggle");if(page)page.click();else{const next=root.getAttribute("data-theme")==="dark"?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("sh-theme",next)}catch(e){}}sync()});
+// pages without their own theme code still follow the saved choice
+if(!document.getElementById("themeToggle")){try{const s=localStorage.getItem("sh-theme");if(s)root.setAttribute("data-theme",s)}catch(e){}}
+sync();
+const open=()=>{sync();sidebar.classList.add("open");overlay.classList.add("active");document.body.classList.add("sh-sidebar-open");trigger.setAttribute("aria-expanded","true")};
+const shut=()=>{sidebar.classList.remove("open");overlay.classList.remove("active");document.body.classList.remove("sh-sidebar-open");trigger.setAttribute("aria-expanded","false")};
+trigger.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();open()},true);
+sidebar.querySelector(".sh-close").addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();shut()},true);
+overlay.addEventListener("click",e=>{e.stopImmediatePropagation();shut()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")shut()});
 };if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init()})();
