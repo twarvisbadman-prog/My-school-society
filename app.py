@@ -889,12 +889,30 @@ def _serve_with_range(request, file_path, content_type, cache="public, max-age=2
     return resp
 
 
+PUBLIC_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".css", ".js",
+                     ".webmanifest", ".mp3", ".wav", ".mp4", ".webm", ".woff", ".woff2",
+                     ".ttf", ".otf", ".html", ".htm"}
+PUBLIC_TEXT_FILES = {"robots.txt", "ads.txt", "sitemap.xml"}
+
+
+def is_public_file(file_path):
+    """True only for website files; code, keys, settings and data stay private."""
+    base = os.path.realpath(BASE_DIR)
+    real = os.path.realpath(file_path)
+    if not real.startswith(base + os.sep):
+        return False
+    parts = os.path.relpath(real, base).split(os.sep)
+    if any(part.startswith(".") for part in parts):
+        return False
+    return parts[-1] in PUBLIC_TEXT_FILES or os.path.splitext(real)[1].lower() in PUBLIC_EXTENSIONS
+
+
 def serve_root_file(request, filename):
     safe_name = os.path.basename(filename)
     if safe_name != filename or ".." in safe_name or safe_name.startswith("."):
         return HttpResponse("Not found", status=404)
     file_path = os.path.join(BASE_DIR, safe_name)
-    if not os.path.exists(file_path):
+    if not os.path.isfile(file_path) or not is_public_file(file_path):
         return HttpResponse("Not found", status=404)
     ext = os.path.splitext(safe_name)[1].lower()
     content_types = {
@@ -932,6 +950,12 @@ def serve_subfolder_file(request, subpath):
     if safe_subpath.startswith("..") or safe_subpath.startswith("/") or ".." in safe_subpath.split("/"):
         return HttpResponse("Not found", status=404)
     file_path = os.path.join(BASE_DIR, safe_subpath)
+    if request.path.startswith("/static/"):
+        in_static = os.path.join(BASE_DIR, "static", safe_subpath)
+        if os.path.isfile(in_static):
+            file_path = in_static
+    if not is_public_file(file_path):
+        return HttpResponse("Not found", status=404)
     real_path = os.path.realpath(file_path)
     real_base = os.path.realpath(BASE_DIR)
     if not real_path.startswith(real_base):
@@ -1858,17 +1882,7 @@ def scanner_view(request):
 
 
 def autoquiz_view(request):
-    path = os.path.join(BASE_DIR, "autoquiz.html")
-    if os.path.exists(path):
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                html = f.read()
-            response = HttpResponse(html, content_type="text/html; charset=utf-8")
-            response["Content-Disposition"] = "inline"
-            return response
-        except Exception as e:
-            return HttpResponse(f"Error loading AutoQuiz: {e}", status=500)
-    return HttpResponse("AutoQuiz page not found.", status=404)
+    return render(request, "autoquiz.html", build_view_context(request))
 
 
 def quiz_view(request):
