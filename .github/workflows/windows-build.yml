@@ -1,0 +1,61 @@
+name: Build Student Hub for Windows
+
+on:
+  push:
+    branches:
+      - feat/student-hub-windows
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-build.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-hub-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Windows installer and portable app
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Check dependency security
+        run: npm audit --audit-level=high
+
+      - name: Build Windows applications
+        run: npm run dist:win
+
+      - name: Upload Windows installer and portable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-hub-windows
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.yml
+            desktop/dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
