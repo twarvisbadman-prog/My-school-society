@@ -345,6 +345,36 @@ body.xmas .hero-trees{display:block}
 @keyframes fabRing{0%{box-shadow:0 6px 18px rgba(225,29,72,.4),0 0 0 0 rgba(225,29,72,.5)}70%,100%{box-shadow:0 6px 18px rgba(225,29,72,.4),0 0 0 12px rgba(225,29,72,0)}}
 @media(max-width:480px){#supportFab{padding:10px 14px;font-size:.8rem;right:16px}}
 @media(prefers-reduced-motion:reduce){.sp-heart,#supportFab,#supportFab i,.sp-go{animation:none}}
+
+/* ═══ CLEAN PASS ═══ */
+:root{--forest:#14432d;--forest-line:rgba(255,255,255,.12)}
+[data-theme="dark"]{--forest:#0f2e20}
+.sidebar{background:var(--forest);color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+.sidebar::before,.sidebar::after,.sidebar-nav a::before{display:none}
+.sidebar .icon-btn{color:#fff;border-color:var(--forest-line);background:transparent}
+.sidebar .icon-btn svg{stroke:#fff}
+.sidebar .mobile-user-card{background:rgba(255,255,255,.07);border-color:var(--forest-line);color:#fff}
+.sidebar .mobile-user-card span,.sidebar .mobile-user-card i{color:#b9d8c6!important}
+.sidebar-nav a,.sidebar.open .sidebar-nav a:hover{color:#eef6f1;padding:11px 12px;margin:1px 0;border:0;border-radius:8px}
+.sidebar-nav a:hover,.sidebar-nav a.active{color:#fff;background:rgba(255,255,255,.12)}
+.sidebar-nav a[style]{color:#fff!important}
+.sb-group{margin:18px 12px 4px;font-size:13px;font-weight:600;color:#9cc4ac}
+.mainnav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+.topbar{background:var(--forest)!important;color:#fff!important}
+.topbar a{color:#fff!important}
+.btn-nav.join::after,.btn-hero::after{display:none}
+.btn-hero,.btn-hero.primary,.btn-nav{border-radius:10px;animation:none;box-shadow:none}
+.btn-hero:hover,.btn-hero.primary:hover,.btn-hero.secondary:hover,.logo:hover .logo-full-img{transform:none}
+.clean-card,.compact-card,.tool-item,.about-card,.creator-card{border-radius:12px}
+.marquee{padding:12px 16px}
+.m-track{width:auto;flex-wrap:wrap;justify-content:center;gap:4px 0;animation:none}
+.m-track span::after{display:none}
+.m-track span{padding:0 12px}
+#supportFab{background:var(--accent-dark)!important;box-shadow:var(--shadow-md)!important;animation:none!important}
+#supportFab::before,#supportFab::after{display:none}
+@media(max-width:600px){.stats-strip{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+#liquid{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block}
+.hero-content{z-index:4}
 </style>
 </head>
 <body>
@@ -362,13 +392,13 @@ body.xmas .hero-trees{display:block}
     <div class="sp-head">
       <div class="sp-heart"><i class="fas fa-heart"></i></div>
       <h2 id="spTitle">Help keep Student Hub free</h2>
-      <p class="sp-note">Not a must, but if you're willing 🥺🙏</p>
+      <p class="sp-note">Not a must, but if you're willing </p>
     </div>
     <div class="sp-body">
       <p>Every note, every past paper &mdash; <strong>free for every student</strong>. But free still has costs: servers and storage.</p>
       <p>We are moving to our own server with <strong>several terabytes of storage</strong>. Hosting alone is over <strong>$17 a month</strong>, and your contribution decides how fast we get there.</p>
       <p class="xmas-wish" style="text-align:left;margin:14px 0 0;">Even <strong>TSh 500</strong> helps. Pay in seconds with M-Pesa, Mixx, Airtel Money or Halopesa.</p>
-      <a href="https://snippe.me/pay/support-student-hub" class="sp-go" id="spGo"><i class="fas fa-heart"></i> Contribute now</a>
+      <a href="https://snippe.me/pay/support-student-hub" class="sp-go" id="spGo">Contribute now</a>
       <button type="button" class="sp-later" id="spLater">Remind me later</button>
     </div>
   </div>
@@ -391,26 +421,29 @@ body.xmas .hero-trees{display:block}
   </a>
   {% endif %}
   <nav class="sidebar-nav">
-    <a href="/" class="active"><span class="sb-left"><i class="fas fa-house"></i>Home</span></a>
-    <a href="/browse/"><span class="sb-left"><i class="fas fa-folder-open"></i>Browse Notes</span></a>
-    <a href="/upload/"><span class="sb-left"><i class="fas fa-cloud-arrow-up"></i>Upload</span></a>
+    <a href="/" class="active"><span class="sb-left">Home</span></a>
+    <a href="/browse/"><span class="sb-left">Browse Notes</span></a>
+    <a href="/upload/"><span class="sb-left">Upload</span></a>
     {% if is_authenticated %}
-    <a href="/dashboard/"><span class="sb-left"><i class="fas fa-gauge-high"></i>Dashboard</span></a>
+    <a href="/dashboard/"><span class="sb-left">Dashboard</span></a>
     {% endif %}
-    <a href="/quiz/"><span class="sb-left"><i class="fas fa-bolt"></i>Daily Quiz</span></a>
-    <a href="/autoquiz/" class="sb-new"><span class="sb-left"><i class="fas fa-robot"></i>AutoQuiz AI</span><span class="sb-badge ai">AI</span></a>
-    <a href="/leaderboard/"><span class="sb-left"><i class="fas fa-trophy"></i>Leaderboard</span></a>
-    <a href="/community/"><span class="sb-left"><i class="fas fa-users"></i>Community</span></a>
-    <a href="/free_course/"><span class="sb-left"><i class="fas fa-graduation-cap"></i>Free Courses</span></a>
-    <a href="https://snippe.me/pay/support-student-hub"><span class="sb-left"><i class="fas fa-heart"></i>Support Us</span></a>
-    <a href="/scanner/" class="sb-new sb-scan"><span class="sb-left"><svg class="sb-ico scan-ico" viewBox="0 0 24 24" aria-hidden="true"><g class="corners"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/></g><line class="scan-line" x1="6" y1="12" x2="18" y2="12"/></svg>Scanner</span><span class="sb-badge">New</span></a>
-    <a href="/chat/" class="sb-new sb-chat"><span class="sb-left"><svg class="sb-ico chat-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12z"/><circle class="dot" cx="9" cy="12" r="1.2"/><circle class="dot" cx="12.5" cy="12" r="1.2"/><circle class="dot" cx="16" cy="12" r="1.2"/></svg>Chat with Friends</span><span class="sb-badge live">Live</span></a>
-    <a href="/calculator/"><span class="sb-left"><i class="fas fa-calculator"></i>Calculator</span></a>
-    <a href="/about/"><span class="sb-left"><i class="fas fa-circle-info"></i>About</span></a>
-    <a href="/aboutcreator/"><span class="sb-left"><i class="fas fa-user-astronaut"></i>About Creator</span></a>
+    <p class="sb-group">Study</p>
+    <a href="/quiz/"><span class="sb-left">Daily Quiz</span></a>
+    <a href="/autoquiz/"><span class="sb-left">AutoQuiz AI</span></a>
+    <a href="/leaderboard/"><span class="sb-left">Leaderboard</span></a>
+    <p class="sb-group">Connect</p>
+    <a href="/community/"><span class="sb-left">Community</span></a>
+    <a href="/free_course/"><span class="sb-left">Free Courses</span></a>
+    <a href="https://snippe.me/pay/support-student-hub"><span class="sb-left">Support Us</span></a>
+    <a href="/scanner/"><span class="sb-left">Scanner</span></a>
+    <a href="/chat/"><span class="sb-left">Chat with Friends</span></a>
+    <p class="sb-group">More</p>
+    <a href="/calculator/"><span class="sb-left">Calculator</span></a>
+    <a href="/about/"><span class="sb-left">About</span></a>
+    <a href="/aboutcreator/"><span class="sb-left">About Creator</span></a>
     {% if not is_authenticated %}
-    <a href="/login/" style="color:var(--accent);margin-top:20px;"><span class="sb-left"><i class="fas fa-right-to-bracket"></i>Log In</span></a>
-    <a href="/signup/" style="color:var(--accent);"><span class="sb-left"><i class="fas fa-user-plus"></i>Join Free</span></a>
+    <a href="/login/" style="color:var(--accent);margin-top:20px;"><span class="sb-left">Log In</span></a>
+    <a href="/signup/" style="color:var(--accent);"><span class="sb-left">Join Free</span></a>
     {% endif %}
   </nav>
 </aside>
@@ -446,22 +479,23 @@ body.xmas .hero-trees{display:block}
   <!-- HERO -->
   <section class="hero">
     <div class="hero-bg"><img src="/pic5.png" alt=""></div>
+    <canvas id="liquid" aria-hidden="true"></canvas>
     <svg class="hero-trees" viewBox="0 0 600 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect x="72.6" y="94.0" width="4.8" height="6.0" fill="#6b4a2f"/><polygon points="75.0,43.6 63.5,64.8 86.5,64.8" fill="#2e8b57"/><polygon points="75.0,55.7 58.2,77.9 91.8,77.9" fill="#2e8b57"/><polygon points="75.0,68.8 54.0,94.0 96.0,94.0" fill="#2e8b57"/><circle cx="75.0" cy="42.6" r="1.9" fill="#f5c542"/><rect x="146.8" y="92.0" width="6.4" height="8.0" fill="#6b4a2f"/><polygon points="150.0,24.8 134.6,53.0 165.4,53.0" fill="#236b42"/><polygon points="150.0,40.9 127.6,70.5 172.4,70.5" fill="#236b42"/><polygon points="150.0,58.4 122.0,92.0 178.0,92.0" fill="#236b42"/><circle cx="150.0" cy="23.8" r="2.6" fill="#f5c542"/><rect x="221.0" y="90.0" width="8.0" height="10.0" fill="#6b4a2f"/><polygon points="225.0,6.0 205.8,41.3 244.2,41.3" fill="#2e8b57"/><polygon points="225.0,26.2 197.0,63.1 253.0,63.1" fill="#2e8b57"/><polygon points="225.0,48.0 190.0,90.0 260.0,90.0" fill="#2e8b57"/><circle cx="225.0" cy="5.0" r="3.2" fill="#f5c542"/><rect x="296.8" y="92.0" width="6.4" height="8.0" fill="#6b4a2f"/><polygon points="300.0,24.8 284.6,53.0 315.4,53.0" fill="#236b42"/><polygon points="300.0,40.9 277.6,70.5 322.4,70.5" fill="#236b42"/><polygon points="300.0,58.4 272.0,92.0 328.0,92.0" fill="#236b42"/><circle cx="300.0" cy="23.8" r="2.6" fill="#f5c542"/><rect x="371.0" y="90.0" width="8.0" height="10.0" fill="#6b4a2f"/><polygon points="375.0,6.0 355.8,41.3 394.2,41.3" fill="#2e8b57"/><polygon points="375.0,26.2 347.0,63.1 403.0,63.1" fill="#2e8b57"/><polygon points="375.0,48.0 340.0,90.0 410.0,90.0" fill="#2e8b57"/><circle cx="375.0" cy="5.0" r="3.2" fill="#f5c542"/><rect x="446.8" y="92.0" width="6.4" height="8.0" fill="#6b4a2f"/><polygon points="450.0,24.8 434.6,53.0 465.4,53.0" fill="#236b42"/><polygon points="450.0,40.9 427.6,70.5 472.4,70.5" fill="#236b42"/><polygon points="450.0,58.4 422.0,92.0 478.0,92.0" fill="#236b42"/><circle cx="450.0" cy="23.8" r="2.6" fill="#f5c542"/><rect x="522.6" y="94.0" width="4.8" height="6.0" fill="#6b4a2f"/><polygon points="525.0,43.6 513.5,64.8 536.5,64.8" fill="#2e8b57"/><polygon points="525.0,55.7 508.2,77.9 541.8,77.9" fill="#2e8b57"/><polygon points="525.0,68.8 504.0,94.0 546.0,94.0" fill="#2e8b57"/><circle cx="525.0" cy="42.6" r="1.9" fill="#f5c542"/><rect x="0" y="99" width="600" height="1" fill="#ffffff" opacity=".25"/></svg>
     <div class="hero-content">
       <h1>Welcome to Student Hub</h1>
       <div class="hero-btns">
-        <a href="/browse/" class="btn-hero primary"><i class="fas fa-book-open"></i> Browse Notes</a>
-        <a href="/upload/" class="btn-hero secondary"><i class="fas fa-cloud-upload-alt"></i> Upload Now</a>
+        <a href="/browse/" class="btn-hero primary">Browse Notes</a>
+        <a href="/upload/" class="btn-hero secondary">Upload Now</a>
       </div>
     </div>
   </section>
 
   <!-- STATS -->
   <div class="stats-strip">
-    <div class="stat-box"><div class="stat-ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div><div><b data-count="1200" data-suffix="+">0</b><span>Notes shared</span></div></div>
-    <div class="stat-box"><div class="stat-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/><path d="M16 5a3.5 3.5 0 010 7M18 14c2 .6 3.2 2.5 3.5 6"/></svg></div><div><b data-count="500" data-suffix="+">0</b><span>Active students</span></div></div>
-    <div class="stat-box"><div class="stat-ico"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></div><div><b data-count="3000" data-suffix="+">0</b><span>Quiz answers</span></div></div>
-    <div class="stat-box"><div class="stat-ico"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M7 11v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/></svg></div><div><b data-count="100" data-suffix="%">0</b><span>Free to use</span></div></div>
+    <div class="stat-box"><div><b data-count="1200" data-suffix="+">0</b><span>Notes shared</span></div></div>
+    <div class="stat-box"><div><b data-count="500" data-suffix="+">0</b><span>Active students</span></div></div>
+    <div class="stat-box"><div><b data-count="3000" data-suffix="+">0</b><span>Quiz answers</span></div></div>
+    <div class="stat-box"><div><b data-count="100" data-suffix="%">0</b><span>Free to use</span></div></div>
   </div>
 
   <div class="marquee" aria-hidden="true">
@@ -474,15 +508,15 @@ body.xmas .hero-trees{display:block}
     <div class="clean-grid">
       <div class="clean-card">
         <div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1532012197267-da84d127e765?w=1200&q=60" alt="Notes"></div>
-        <div class="card-content"><span class="card-tag">Notes</span><h3>See Uploaded Notes</h3><p>Browse thousands of notes, past papers, and study materials shared by students like you.</p><a href="/browse/" class="card-link">Browse Notes <i class="fas fa-arrow-right"></i></a></div>
+        <div class="card-content"><h3>See Uploaded Notes</h3><p>Browse thousands of notes, past papers, and study materials shared by students like you.</p><a href="/browse/" class="card-link">Browse Notes</a></div>
       </div>
       <div class="clean-card">
         <div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=1200&q=60" alt="Upload"></div>
-        <div class="card-content"><span class="card-tag">Upload</span><h3>Upload Your Own</h3><p>Share what you know with the community. Upload notes in seconds — no sign-up required.</p><a href="/upload/" class="card-link">Upload Now <i class="fas fa-arrow-right"></i></a></div>
+        <div class="card-content"><h3>Upload Your Own</h3><p>Share what you know with the community. Upload notes in seconds, with no sign-up.</p><a href="/upload/" class="card-link">Upload Now</a></div>
       </div>
       <div class="clean-card">
         <div class="card-img-wrapper"><img src="https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=600&q=60" alt="Scanner"></div>
-        <div class="card-content"><span class="card-tag">Tools</span><h3>Document Scanner</h3><p>Turn handwritten notes and pages into clean, shareable PDF documents instantly.</p><a href="/scanner/" class="card-link">Open Scanner <i class="fas fa-arrow-right"></i></a></div>
+        <div class="card-content"><h3>Document Scanner</h3><p>Turn handwritten notes and pages into clean, shareable PDF documents instantly.</p><a href="/scanner/" class="card-link">Open Scanner</a></div>
       </div>
     </div>
   </section>
@@ -491,10 +525,10 @@ body.xmas .hero-trees{display:block}
   <section class="section-container" style="padding-top:0;">
     <div class="section-head" style="margin-bottom:20px;"><h2>Level up your studies</h2><p>Packed with tools to help you succeed.</p></div>
     <div class="compact-grid">
-      <a href="/quiz/" class="compact-card"><div class="compact-icon"><i class="fas fa-bolt"></i></div><h4>Challenge Yourself</h4><p>Take the daily quiz to earn points, maintain your streak, and test your knowledge.</p><span class="compact-link">Start Quiz <i class="fas fa-arrow-right"></i></span></a>
-      <a href="/autoquiz/" class="compact-card"><div class="compact-icon"><i class="fas fa-robot"></i></div><h4>AutoQuiz AI</h4><p>Upload your notes and let our AI generate custom practice questions instantly.</p><span class="compact-link">Try AutoQuiz <i class="fas fa-arrow-right"></i></span></a>
-      <a href="/calculator/" class="compact-card"><div class="compact-icon"><i class="fas fa-calculator"></i></div><h4>Student Calculator</h4><p>A smart calculator designed for students. GPA, scientific, and basic math tools.</p><span class="compact-link">Open Calculator <i class="fas fa-arrow-right"></i></span></a>
-      <a href="/leaderboard/" class="compact-card"><div class="compact-icon"><i class="fas fa-trophy"></i></div><h4>Leaderboard</h4><p>See how you rank against other students. Climb to the top and showcase your streak!</p><span class="compact-link">View Rankings <i class="fas fa-arrow-right"></i></span></a>
+      <a href="/quiz/" class="compact-card"><h4>Challenge Yourself</h4><p>Take the daily quiz to earn points, maintain your streak, and test your knowledge.</p><span class="compact-link">Start Quiz</span></a>
+      <a href="/autoquiz/" class="compact-card"><h4>AutoQuiz AI</h4><p>Upload your notes and let our AI generate custom practice questions instantly.</p><span class="compact-link">Try AutoQuiz</span></a>
+      <a href="/calculator/" class="compact-card"><h4>Student Calculator</h4><p>A smart calculator designed for students. GPA, scientific, and basic math tools.</p><span class="compact-link">Open Calculator</span></a>
+      <a href="/leaderboard/" class="compact-card"><h4>Leaderboard</h4><p>See how you rank against other students. Climb to the top and showcase your streak!</p><span class="compact-link">View Rankings</span></a>
     </div>
   </section>
 
@@ -503,14 +537,13 @@ body.xmas .hero-trees{display:block}
     <div class="section-head"><h2>Connect with peers</h2><p>Join the largest student network in Tanzania.</p></div>
     <a href="/community/" class="clean-card" style="display:flex;flex-direction:row;align-items:center;gap:20px;max-width:900px;margin:0 auto;padding:20px;">
       <div style="flex-shrink:0;width:80px;height:80px;border-radius:12px;overflow:hidden;"><img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600&q=60" alt="Community" style="width:100%;height:100%;object-fit:cover;"></div>
-      <div class="card-content" style="padding:0;"><span class="card-tag">Community</span><h3 style="font-size:1.2rem;">Meet Your Community</h3><p style="margin-bottom:10px;font-size:.9rem;">Follow classmates, share resources, and build your study network.</p><span class="card-link">Join the Community <i class="fas fa-arrow-right"></i></span></div>
+      <div class="card-content" style="padding:0;"><h3 style="font-size:1.2rem;">Meet Your Community</h3><p style="margin-bottom:10px;font-size:.9rem;">Follow classmates, share resources, and build your study network.</p><span class="card-link">Join the Community</span></div>
     </a>
   </section>
 
   <!-- SUPPORT -->
   <section class="section-container">
     <div class="clean-card" style="display:flex;flex-direction:row;align-items:center;gap:20px;max-width:900px;margin:0 auto;padding:22px;flex-wrap:wrap;">
-      <div style="flex-shrink:0;width:56px;height:56px;border-radius:14px;background:var(--accent-light);color:var(--accent);display:grid;place-items:center;font-size:1.4rem;"><i class="fas fa-heart"></i></div>
       <div class="card-content" style="padding:0;flex:1;min-width:220px;"><h3 style="font-size:1.15rem;">Help keep Student Hub free</h3><p style="margin:4px 0 0;font-size:.9rem;">We are moving to our own server with more storage. Contributions are optional and start from TSh 500.</p></div>
       <a href="https://snippe.me/pay/support-student-hub" class="btn-hero primary" style="flex-shrink:0;">Contribute</a>
     </div>
@@ -521,17 +554,16 @@ body.xmas .hero-trees{display:block}
     <div class="about-card">
       <h2>About Student Hub</h2>
       <p>Student Hub is a 100% free, student-built platform designed to make studying easier. We believe that knowledge should be shared freely. Our mission is to connect students across Tanzania, giving everyone access to high-quality notes, past papers, and interactive tools to help them succeed.</p>
-      <a href="/about/" class="btn-nav join" style="display:inline-flex;padding:12px 24px;font-size:.95rem;">Learn More About Us <i class="fas fa-arrow-right" style="margin-left:8px;"></i></a>
+      <a href="/about/" class="btn-nav join" style="display:inline-flex;padding:12px 24px;font-size:.95rem;">Learn More About Us</a>
     </div>
   </section>
 
   <!-- CREATOR -->
   <section class="section-container" style="padding-top:0;">
     <div class="creator-card">
-      <div class="creator-avatar"><i class="fas fa-user-astronaut"></i></div>
       <h2>Meet the Creator</h2>
       <p style="font-size:1rem;color:var(--text-muted);max-width:600px;margin-bottom:24px;">Hi, I'm the developer behind Student Hub. I built this platform to solve a real problem I faced as a student: accessing reliable study materials. My goal is to empower every student in Tanzania and beyond with the tools they need to excel.</p>
-      <a href="/aboutcreator.html" class="btn-nav login" style="display:inline-flex;padding:12px 24px;font-size:.95rem;background:var(--surface);">Read My Story <i class="fas fa-arrow-right" style="margin-left:8px;"></i></a>
+      <a href="/aboutcreator.html" class="btn-nav login" style="display:inline-flex;padding:12px 24px;font-size:.95rem;background:var(--surface);">Read My Story</a>
     </div>
   </section>
 
@@ -539,10 +571,10 @@ body.xmas .hero-trees{display:block}
   <section class="section-container">
     <div class="section-head"><h2>Free resources we recommend</h2></div>
     <div class="tools-grid">
-      <a href="https://twarvis-pdf-50le.onrender.com" target="_blank" rel="noopener" class="tool-item"><div class="tool-icon"><i class="fas fa-file-pdf"></i></div><div class="tool-text"><strong>PDF Maker</strong><small>create PDFs</small></div></a>
-      <a href="https://indext.oneapp.dev" target="_blank" rel="noopener" class="tool-item"><div class="tool-icon"><i class="fas fa-code"></i></div><div class="tool-text"><strong>Code Convert</strong><small>file tools</small></div></a>
-      <a href="https://soma.dit.ac.tz/auth/login" target="_blank" rel="noopener" class="tool-item"><div class="tool-icon"><i class="fas fa-university"></i></div><div class="tool-text"><strong>Soma Portal</strong><small>DIT portal</small></div></a>
-      <a href="https://movieboxapp.in" target="_blank" rel="noopener" class="tool-item"><div class="tool-icon"><i class="fas fa-film"></i></div><div class="tool-text"><strong>MovieBox</strong><small>movies</small></div></a>
+      <a href="https://twarvis-pdf-50le.onrender.com" target="_blank" rel="noopener" class="tool-item"><div class="tool-text"><strong>PDF Maker</strong><small>create PDFs</small></div></a>
+      <a href="https://indext.oneapp.dev" target="_blank" rel="noopener" class="tool-item"><div class="tool-text"><strong>Code Convert</strong><small>file tools</small></div></a>
+      <a href="https://soma.dit.ac.tz/auth/login" target="_blank" rel="noopener" class="tool-item"><div class="tool-text"><strong>Soma Portal</strong><small>DIT portal</small></div></a>
+      <a href="https://movieboxapp.in" target="_blank" rel="noopener" class="tool-item"><div class="tool-text"><strong>MovieBox</strong><small>movies</small></div></a>
     </div>
   </section>
 
@@ -550,14 +582,13 @@ body.xmas .hero-trees{display:block}
     <div class="footer-inner">
       <img src="/logo.png" alt="Student Hub" class="logo-full-img" style="height:40px;margin-bottom:10px;">
       <p>A free, student-built platform for sharing notes and past papers. Built in Tanzania.</p>
-      <p style="margin-top:10px;font-size:.85rem;"><a href="https://snippe.me/pay/support-student-hub" style="color:var(--accent);font-weight:700;"><i class="fas fa-heart"></i> Support Student Hub</a></p>
+      <p style="margin-top:10px;font-size:.85rem;"><a href="https://snippe.me/pay/support-student-hub" style="color:var(--accent);font-weight:700;">Support Student Hub</a></p>
       <p style="font-size:.75rem;margin-top:10px;color:var(--text-muted);">&copy; 2026 Student Hub. All rights reserved.</p>
     </div>
   </footer>
 </div>
 
 {% if not is_authenticated %}
-<div class="floating-cta"><a href="/signup/" class="fab-main"><i class="fas fa-wand-magic-sparkles"></i> <span class="long">Join Free</span></a></div>
 {% endif %}
 
 <!-- TERMS MODAL -->
@@ -719,7 +750,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function onScroll(){const h=document.documentElement,max=h.scrollHeight-h.clientHeight; bar.style.width=(max?h.scrollTop/max*100:0)+'%'; top.classList.toggle('show',h.scrollTop>700);}
   addEventListener('scroll',onScroll,{passive:true}); onScroll();
 
-  const track=$('#mTrack'); if(track) track.innerHTML+=track.innerHTML;
+  
 
   const groups=[['.section-head','rv-zoom'],['.clean-grid > .clean-card',''],['.compact-grid > .compact-card','rv-zoom'],['.tools-grid > .tool-item','rv-zoom'],['.stats-strip > .stat-box',''],['.about-card','rv-left'],['.creator-card','rv-right'],['section.section-container > a.clean-card','rv-zoom']];
   const targets=[];
@@ -741,21 +772,6 @@ document.addEventListener('DOMContentLoaded',function(){
 
   if(reduce){$$('[data-count]').forEach(count);return;}
 
-  $$('.clean-card, .compact-card').forEach(card=>{
-    card.addEventListener('mousemove',e=>{
-      if(card.classList.contains('rv')) return;
-      const r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
-      card.style.transform='perspective(800px) rotateX('+(-y*7)+'deg) rotateY('+(x*7)+'deg) translateY(-6px)';
-    });
-    card.addEventListener('mouseleave',()=>{card.style.transform='';});
-  });
-
-  document.addEventListener('click',e=>{
-    const b=e.target.closest('.btn-hero, .btn-nav.join, .fab-main, .tnc-btn.agree, .cookie-btn.accept'); if(!b) return;
-    const r=b.getBoundingClientRect(), s=Math.max(r.width,r.height), d=document.createElement('span');
-    d.className='ripple'; d.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';
-    b.appendChild(d); setTimeout(()=>d.remove(),650);
-  });
 })();
 </script>
 
@@ -775,5 +791,69 @@ document.addEventListener('DOMContentLoaded',function(){
   async
 ></script>
 <div data-aon-slot="end-of-content"></div>
+<script>
+/* Poured liquid over the hero photo. Falls back to the still photo. */
+(function(){
+  var c=document.getElementById('liquid'); if(!c) return;
+  var gl=c.getContext('webgl',{antialias:false}); if(!gl){c.remove();return;}
+  var vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fs=[
+  'precision mediump float;uniform vec2 r,img;uniform float t;uniform sampler2D tex;',
+  'vec3 photo(vec2 uv){float a=(r.x/r.y)/(img.x/img.y);vec2 q=uv-.5;if(a>1.)q.y/=a;else q.x*=a;',
+  ' vec3 k=texture2D(tex,q+.5).rgb;return k*.34+vec3(.008,.035,.022);}',
+  'float surf(float x,float sx){float d=abs(x-sx);',
+  ' return .24+.012*sin(x*9.+t*1.3)+.007*sin(x*21.-t*2.1)+.022*sin(d*55.-t*9.)*exp(-d*7.)+.035*exp(-d*d*260.);}',
+  'void main(){vec2 p=gl_FragCoord.xy/r;float asp=r.x/r.y;vec2 uv=vec2(p.x,1.-p.y);',
+  ' float x=p.x*asp,sx=.90*asp,y=p.y;vec3 col=photo(uv);',
+  ' float h=surf(x,sx);',
+  ' float fall=1.-y;',
+  ' float cx=sx+.008*sin(y*14.+t*7.)*fall+.004*sin(y*37.+t*13.)*fall;',
+  ' float w=.062-.030*smoothstep(0.,.8,fall)+.003*sin(y*29.+t*11.)+.022*exp(-(y-h)*30.);',
+  ' float n=(x-cx)/w;',
+  ' if(y>h&&abs(n)<1.){float z=sqrt(1.-n*n);',
+  '  vec3 back=photo(uv+vec2(-n*.06,.015*sin(y*40.+t*12.)));',
+  '  vec3 L=mix(back*vec3(.5,2.1,1.3),vec3(.12,.55,.33),.65);',
+  '  float sp=pow(max(0.,1.-abs(n+.45)*2.2),6.)+.5*pow(max(0.,1.-abs(n-.6)*3.),4.);',
+  '  sp*=.7+.3*sin(y*23.+t*10.);',
+  '  L+=vec3(.85,1.,.92)*sp+vec3(.25,.6,.4)*pow(1.-z,3.);',
+  '  col=mix(col,L,smoothstep(1.,.86,abs(n)));}',
+  ' if(y<h){float e=.004;float dh=(surf(x+e,sx)-surf(x-e,sx))/(2.*e);float dep=(h-y)/h;',
+  '  vec3 back=photo(uv+vec2(dh*.03+.006*sin(y*60.+t*3.),.02*sin(x*14.+t*2.)));',
+  '  vec3 L=mix(vec3(.22,.70,.44),vec3(.04,.27,.17),dep);L=mix(L,back*vec3(.4,1.4,.9),.28);',
+  '  float ca=pow(max(0.,sin(x*26.+sin(y*40.+t*1.7)*2.+t)*sin(x*17.-t*1.2+y*30.)),5.);',
+  '  L+=vec3(.25,.6,.42)*ca*(1.-dep)*.35;',
+  '  float rim=exp(-(h-y)*190.);L+=vec3(.6,.9,.75)*rim*(.45+.55*clamp(.5-dh*2.,0.,1.));',
+  '  float d=x-sx;L+=vec3(.7,.9,.8)*exp(-d*d*500.-(h-y)*45.)*(.45+.25*sin(t*17.+x*90.));',
+  '  col=L;}',
+  ' gl_FragColor=vec4(col,1.);}'].join('\n');
+  function sh(type,src){var o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);
+    if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));return null;}return o;}
+  var a=sh(gl.VERTEX_SHADER,vs),b=sh(gl.FRAGMENT_SHADER,fs); if(!a||!b){c.remove();return;}
+  var pr=gl.createProgram();gl.attachShader(pr,a);gl.attachShader(pr,b);gl.linkProgram(pr);gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  var loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  var R=gl.getUniformLocation(pr,'r'),T=gl.getUniformLocation(pr,'t'),I=gl.getUniformLocation(pr,'img');
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches,seen=true,id=0;
+  function draw(ms){
+    var k=Math.min(window.devicePixelRatio||1,1.5),W=Math.round(c.clientWidth*k),H=Math.round(c.clientHeight*k);
+    if(c.width!==W||c.height!==H){c.width=W;c.height=H;gl.viewport(0,0,W,H);}
+    gl.uniform2f(R,W,H);gl.uniform1f(T,(ms||0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);
+    id=(!still&&seen)?requestAnimationFrame(draw):0;
+  }
+  var im=new Image();
+  im.onload=function(){
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(q){gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);});
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);
+    gl.uniform2f(I,im.width,im.height);draw(0);
+    new IntersectionObserver(function(e){seen=e[0].isIntersecting;if(seen&&!id&&!still)id=requestAnimationFrame(draw);}).observe(c);
+    addEventListener('resize',function(){if(!id)draw(0);});
+  };
+  im.onerror=function(){c.remove();};
+  im.src='/pic5.png';
+})();
+</script>
 </body>
 </html>
