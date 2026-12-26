@@ -32,7 +32,6 @@ import android.widget.Toast;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.color.MaterialColors;
 
 /** StudentHub Android client: native app chrome around the Student Hub service. */
 public class MainActivity extends Activity {
@@ -68,6 +67,7 @@ public class MainActivity extends Activity {
     private void buildInterface() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setFitsSystemWindows(true);
         root.setBackgroundColor(Color.WHITE);
 
         LinearLayout header = new LinearLayout(this);
