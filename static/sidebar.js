@@ -33,7 +33,7 @@ if(!/^\/(login|signup|forgot-password|reset-password|auth|chat|social|scanner|vi
 const el=(tag,cls,html)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(html)n.innerHTML=html;return n};
 let nav=document.querySelector("nav.mainnav");
 if(!nav){nav=el("nav","mainnav sh-made");const old=document.querySelector("nav#nav");if(old)old.style.display="none";document.body.prepend(nav);document.body.classList.add("sh-has-header")}
-const bar=el("div","sh-bar",'<a class="sh-logo" href="/"><img src="/logo.png" alt="Student Hub"></a><div class="sh-actions"></div>'),acts=bar.lastChild;
+const bar=el("div","sh-bar",'<a class="sh-logo" href="/"><img src="/student-hub-header.svg?v=3" alt="Student Hub"></a><div class="sh-actions"></div>'),acts=bar.lastChild;
 nav.appendChild(bar);nav.classList.add("sh-ready");acts.appendChild(trigger);trigger.classList.remove("sh-menu-trigger");
 const mode=el("button","sh-icon sh-mode");mode.type="button";mode.setAttribute("aria-label","Switch light or dark mode");
 const paint=()=>{const d=root.getAttribute("data-theme")==="dark";mode.innerHTML=svg(d?I.sun:I.moon)+"<span>"+(d?"Light":"Dark")+"</span>"};
