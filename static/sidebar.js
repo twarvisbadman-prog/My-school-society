@@ -12,7 +12,7 @@ const group=t=>'<p class="sh-label">'+t+'</p>';
 let overlay=document.querySelector("#sidebarOverlay,.sidebar-overlay");if(!overlay){overlay=document.createElement("div");overlay.className="sidebar-overlay";document.body.appendChild(overlay)}overlay.id=overlay.id||"sidebarOverlay";
 let sidebar=document.querySelector("#studentHubSidebar,#sidebar,.sidebar");
 if(!sidebar){sidebar=document.createElement("aside");sidebar.id="studentHubSidebar";sidebar.className="sidebar";document.body.appendChild(sidebar)}
-sidebar.innerHTML='<div class="sh-head"><img src="/logo.png" alt=""><strong>Student Hub</strong><button type="button" class="sh-close" aria-label="Close menu">'+svg(I.close)+'</button></div><nav class="sh-nav">'
+sidebar.innerHTML='<div class="sh-head"><img src="/logo2.png" alt=""><strong>Student Hub</strong><button type="button" class="sh-close" aria-label="Close menu">'+svg(I.close)+'</button></div><nav class="sh-nav">'
 +item("/","Home","home")+item("/browse/","Browse","search")+item("/upload/","Upload","upload")
 +(loggedIn?item("/dashboard/","Dashboard","grid"):"")
 +group("Study")+item("/quiz/","Daily Quiz","bolt")+item("/autoquiz/","AutoQuiz AI","spark")+item("/leaderboard/","Leaderboard","trophy")+group("Connect")+item("/community/","Community","users")
@@ -79,7 +79,7 @@ sync();
 let chosen=true;try{chosen=!!(localStorage.getItem("sh-theme-asked")||localStorage.getItem("sh-theme"))}catch(e){}
 if(!chosen&&!/^\/(login|signup|forgot-password|reset-password|auth|chat|scanner|view)(\/|$)/.test(location.pathname)){
 const g=document.createElement("div");g.className="sh-gate";g.setAttribute("role","dialog");g.setAttribute("aria-modal","true");g.setAttribute("aria-label","Choose light or dark mode");
-g.innerHTML='<div class="sh-gate-in"><img src="/logo.png" alt="Student Hub"><h2>How do you like to read?</h2><p>Pick one. You can change it any time.</p><button type="button" data-t="dark" class="sh-pick-dark">Dark mode</button><button type="button" data-t="light" class="sh-pick-light">Light mode</button></div>';
+g.innerHTML='<div class="sh-gate-in"><img src="/logo2.png" alt="Student Hub"><h2>How do you like to read?</h2><p>Pick one. You can change it any time.</p><button type="button" data-t="dark" class="sh-pick-dark">Dark mode</button><button type="button" data-t="light" class="sh-pick-light">Light mode</button></div>';
 document.body.appendChild(g);g.querySelector("button").focus();
 g.addEventListener("keydown",e=>{e.stopPropagation();if(e.key!=="Tab")return;const b=g.querySelectorAll("button"),i=document.activeElement===b[0]?1:0;e.preventDefault();b[i].focus()});
 g.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",ev=>{
