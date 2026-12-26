@@ -40,7 +40,12 @@ const paint=()=>{const d=root.getAttribute("data-theme")==="dark";mode.innerHTML
 mode.addEventListener("click",()=>themeBtn.click());new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:["data-theme"]});acts.insertBefore(mode,trigger);paint();
 const bell='<path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 8H3c0-1 3-1 3-8M10 21h4"/>';
 fetch("/api/me/",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
-if(!d.logged_in||!d.profile)return;const p=d.profile,name=p.username||p.full_name||"S";
+if(!d.logged_in){
+const guest=document.createElement("div");guest.className="sh-guest-cta";guest.setAttribute("role","group");guest.setAttribute("aria-label","Account access");
+guest.innerHTML='<a class="sh-guest-login" href="/login/"><span>Already have an account?</span> Sign in</a><a class="sh-guest-signup" href="/signup/">Create account <span aria-hidden="true">→</span></a>';
+document.body.appendChild(guest);return;
+}
+if(!d.profile)return;const p=d.profile,name=p.username||p.full_name||"S";
 const msg=el("a","sh-icon",svg(I.mail));msg.href="/social/";msg.setAttribute("aria-label","Messages");
 const bb=el("button","sh-icon",svg(bell)+'<b hidden></b>');bb.type="button";bb.setAttribute("aria-label","Notifications");
 const streak=el("a","sh-streak");streak.href="/quiz/";streak.textContent=(p.current_streak||0)+(p.current_streak===1?" day":" days");
