@@ -76,7 +76,7 @@ if(!document.querySelector(".sh-mode,#themeToggle")){const f=document.createElem
 if(!document.getElementById("themeToggle")){try{const s=localStorage.getItem("sh-theme");if(s)root.setAttribute("data-theme",s)}catch(e){}}
 sync();
 // First visit defaults to dark. Existing saved light/dark preferences are preserved.
-try{if(!localStorage.getItem("sh-theme")){localStorage.setItem("sh-theme","dark");root.setAttribute("data-theme","dark")}}catch(e){root.setAttribute("data-theme","dark")}
+try{if(!localStorage.getItem("sh-theme")){localStorage.setItem("sh-theme","light");root.setAttribute("data-theme","light")}}catch(e){root.setAttribute("data-theme","light")}
 // first visit: let the person pick light or dark
 let chosen=true;try{chosen=!!(localStorage.getItem("sh-theme-asked")||localStorage.getItem("sh-theme"))}catch(e){}
 if(!chosen&&!/^\/(login|signup|forgot-password|reset-password|auth|chat|scanner|view)(\/|$)/.test(location.pathname)){
