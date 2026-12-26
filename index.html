@@ -458,6 +458,14 @@ html body .hero .btn-hero:hover{filter:brightness(1.1);transform:translateY(-2px
  .section-container{padding-top:28px!important;padding-bottom:8px!important}
 }
 @media(min-width:701px){.m-track{gap:8px!important}}
+
+/* Final polish: remove the decorative heading underline and keep the mobile stats panel neutral. */
+.section-head h2::after{display:none!important}
+@media(max-width:700px){
+ html body .stats-strip{background:var(--surface)!important;border:1px solid var(--border)!important;box-shadow:var(--shadow-sm)!important}
+ html body .stats-strip>.stat-box{color:var(--ink)!important}
+ html body .stats-strip .stat-box span{color:var(--text-muted)!important}
+}
 </style>
 </head>
 <body>
@@ -719,9 +727,9 @@ html body .hero .btn-hero:hover{filter:brightness(1.1);transform:translateY(-2px
 </div>
 
 <script>
-// 1. THEME (default light — original)
+// 1. THEME (dark by default; remember each visitor's choice)
 (function(){
-  const saved=localStorage.getItem('sh-theme'), initial=saved?saved:'light';
+  const saved=localStorage.getItem('sh-theme'), initial=saved?saved:'dark';
   document.documentElement.setAttribute('data-theme',initial); updateThemeMeta(initial);
   document.addEventListener('DOMContentLoaded',function(){
     const toggle=document.getElementById('themeToggle'), icon=document.getElementById('themeIcon');
