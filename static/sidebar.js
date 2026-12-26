@@ -15,7 +15,7 @@ if(!sidebar){sidebar=document.createElement("aside");sidebar.id="studentHubSideb
 sidebar.innerHTML='<div class="sh-head"><img src="/logo.png" alt=""><strong>Student Hub</strong><button type="button" class="sh-close" aria-label="Close menu">'+svg(I.close)+'</button></div><nav class="sh-nav">'
 +item("/","Home","home")+item("/browse/","Browse","search")+item("/upload/","Upload","upload")
 +(loggedIn?item("/dashboard/","Dashboard","grid"):"")
-+group("Study")+item("/quiz/","Daily Quiz","bolt")+item("/autoquiz/","AutoQuiz AI","spark")+item("/leaderboard/","Leaderboard","trophy")+group("Connect")+item("/community/","Community","users")
++group("Study")+item("/quiz/","Daily Quiz","bolt")+item("/leaderboard/","Leaderboard","trophy")+group("Connect")+item("/community/","Community","users")
 +(loggedIn?item("/social/","Messages","mail"):"")
 +item("/chat/","Chat","chat")+group("More")+item("/free_course/","Free Courses","book")+item("/scanner/","Scanner","scan")+item("/calculator/","Calculator","calc")
 +(profile?item(profile,"Profile","user"):"")
