@@ -7,22 +7,24 @@ const pill=document.querySelector('.mainnav .profile-pill,.mobile-user-card,.pro
 const loggedIn=!!(pill||document.getElementById("userPillBtn"));
 const loggedOut=!loggedIn&&!!document.querySelector('a[href^="/login/"]');
 const profile=pill&&pill.getAttribute("href");
-const item=(h,l,i)=>'<a href="'+h+'">'+svg(I[i])+'<span>'+l+'</span></a>';
+const item=(h,l)=>'<a href="'+h+'"><span>'+l+'</span></a>';
+const group=t=>'<p class="sh-label">'+t+'</p>';
 let overlay=document.querySelector("#sidebarOverlay,.sidebar-overlay");if(!overlay){overlay=document.createElement("div");overlay.className="sidebar-overlay";document.body.appendChild(overlay)}overlay.id=overlay.id||"sidebarOverlay";
 let sidebar=document.querySelector("#studentHubSidebar,#sidebar,.sidebar");
 if(!sidebar){sidebar=document.createElement("aside");sidebar.id="studentHubSidebar";sidebar.className="sidebar";document.body.appendChild(sidebar)}
 sidebar.innerHTML='<div class="sh-head"><img src="/logo.png" alt=""><strong>Student Hub</strong><button type="button" class="sh-close" aria-label="Close menu">'+svg(I.close)+'</button></div><nav class="sh-nav">'
 +item("/","Home","home")+item("/browse/","Browse","search")+item("/upload/","Upload","upload")
 +(loggedIn?item("/dashboard/","Dashboard","grid"):"")
-+item("/quiz/","Daily Quiz","bolt")+item("/autoquiz/","AutoQuiz AI","spark")+item("/leaderboard/","Leaderboard","trophy")+item("/community/","Community","users")
++group("Study")+item("/quiz/","Daily Quiz","bolt")+item("/autoquiz/","AutoQuiz AI","spark")+item("/leaderboard/","Leaderboard","trophy")+group("Connect")+item("/community/","Community","users")
 +(loggedIn?item("/social/","Messages","mail"):"")
-+item("/chat/","Chat","chat")+item("/free_course/","Free Courses","book")+item("/scanner/","Scanner","scan")+item("/calculator/","Calculator","calc")
++item("/chat/","Chat","chat")+group("More")+item("/free_course/","Free Courses","book")+item("/scanner/","Scanner","scan")+item("/calculator/","Calculator","calc")
 +(profile?item(profile,"Profile","user"):"")
 +item("/about/","About","info")+item("/aboutcreator/","About Creator","user")
-+'<p class="sh-label">Preferences</p><button type="button" class="sh-theme">'+svg(I.moon)+'<span></span></button><hr>'
++'<p class="sh-label">Preferences</p><button type="button" class="sh-theme"><span></span></button><hr>'
 +item("https://wa.me/255740706007","Chat on WhatsApp","chat")+item("https://snippe.me/pay/support-student-hub","Support Us","heart")
 +(loggedOut?'<div class="sh-auth"><a class="sh-in" href="/login/">Sign In</a><a class="sh-up" href="/signup/">Sign Up</a></div>':"")
-+'<hr><small>© '+new Date().getFullYear()+' Student Hub · All rights reserved.</small></nav>';
++'<hr><small>© '+new Date().getFullYear()+' Student Hub · All rights reserved.</small></nav>'
++'<svg class="sh-lines" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 150C40 90 110 190 180 135S290 90 360 130"/><path d="M-20 172C50 118 110 205 190 158S290 118 360 156"/><path d="M-20 192C60 150 120 220 200 182S300 150 360 180"/></svg>';
 let trigger=document.getElementById("menuToggle");
 if(!trigger){trigger=document.createElement("button");trigger.type="button";trigger.className="sh-menu-trigger";if(!document.querySelector("nav#nav"))document.body.appendChild(trigger)}
 trigger.classList.add("sh-burger");trigger.setAttribute("aria-label","Open menu");trigger.innerHTML=svg(I.menu);
@@ -41,7 +43,7 @@ fetch("/api/me/",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
 if(!d.logged_in||!d.profile)return;const p=d.profile,name=p.username||p.full_name||"S";
 const msg=el("a","sh-icon",svg(I.mail));msg.href="/social/";msg.setAttribute("aria-label","Messages");
 const bb=el("button","sh-icon",svg(bell)+'<b hidden></b>');bb.type="button";bb.setAttribute("aria-label","Notifications");
-const streak=el("a","sh-streak");streak.href="/quiz/";streak.textContent="🔥 "+(p.current_streak||0);
+const streak=el("a","sh-streak");streak.href="/quiz/";streak.textContent=(p.current_streak||0)+" days";
 const me=el("a","sh-avatar");me.href=p.username?"/profile/"+encodeURIComponent(p.username)+"/":"/dashboard/";me.setAttribute("aria-label","Profile");
 if(p.avatar_url){const im=el("img");im.src=p.avatar_url;im.alt="";me.appendChild(im)}else me.textContent=name[0].toUpperCase();
 [msg,bb].forEach(n=>acts.insertBefore(n,mode));[streak,me].forEach(n=>acts.insertBefore(n,trigger));
@@ -63,6 +65,8 @@ sidebar.querySelectorAll(".sh-nav>a").forEach(a=>{if((a.getAttribute("href").rep
 const themeBtn=sidebar.querySelector(".sh-theme"),label=themeBtn.querySelector("span");
 const sync=()=>{label.textContent=root.getAttribute("data-theme")==="dark"?"Light Mode":"Dark Mode"};
 themeBtn.addEventListener("click",()=>{const page=document.getElementById("themeToggle");if(page)page.click();else{const next=root.getAttribute("data-theme")==="dark"?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("sh-theme",next)}catch(e){}}sync()});
+// pages with no header of their own still get a light/dark button
+if(!document.querySelector(".sh-mode,#themeToggle")){const f=document.createElement("button");f.type="button";f.className="sh-float-mode";f.setAttribute("aria-label","Switch light or dark mode");const t=()=>{f.textContent=root.getAttribute("data-theme")==="dark"?"Light":"Dark"};f.addEventListener("click",()=>themeBtn.click());new MutationObserver(t).observe(root,{attributes:true,attributeFilter:["data-theme"]});if(!/^\/(login|signup|forgot-password|chat|scanner)(\/|$)/.test(location.pathname)){document.body.appendChild(f);t()}}
 // pages without their own theme code still follow the saved choice
 if(!document.getElementById("themeToggle")){try{const s=localStorage.getItem("sh-theme");if(s)root.setAttribute("data-theme",s)}catch(e){}}
 sync();
