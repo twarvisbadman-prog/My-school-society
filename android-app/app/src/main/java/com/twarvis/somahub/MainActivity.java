@@ -189,6 +189,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 refresh.setRefreshing(false);
                 syncNavigation(url);
+                hideGoogleSignInInApk();
             }
 
             @Override
@@ -228,6 +229,34 @@ public class MainActivity extends Activity {
         });
         web.setDownloadListener((url, agent, disposition, type, length) ->
                 download(url, agent, disposition, type));
+    }
+
+
+    /**
+     * Hide Google OAuth controls only inside this APK's WebView.
+     * This is a local presentation change; website files and settings are untouched.
+     */
+    private void hideGoogleSignInInApk() {
+        String script =
+                "(function() {" +
+                " function hideGoogle() {" +
+                "  document.querySelectorAll('.social-btn.google, button.google').forEach(function(el) {" +
+                "   var action = (el.getAttribute('onclick') || '').toLowerCase();" +
+                "   if (el.classList.contains('google') || action.indexOf('oauthlogin') >= 0 || action.indexOf('oauthsignup') >= 0) {" +
+                "    el.style.setProperty('display','none','important');" +
+                "    el.setAttribute('aria-hidden','true');" +
+                "    var prev = el.previousElementSibling;" +
+                "    if (prev && prev.classList.contains('divider')) prev.style.setProperty('display','none','important');" +
+                "   }" +
+                "  });" +
+                " }" +
+                " hideGoogle();" +
+                " if (!window.__studentHubApkGoogleObserver) {" +
+                "  window.__studentHubApkGoogleObserver = new MutationObserver(hideGoogle);" +
+                "  window.__studentHubApkGoogleObserver.observe(document.documentElement,{childList:true,subtree:true});" +
+                " }" +
+                "})();";
+        web.evaluateJavascript(script, null);
     }
 
     private void syncNavigation(String url) {
