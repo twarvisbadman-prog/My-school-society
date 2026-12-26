@@ -28,7 +28,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** SomaHub: the Student Hub website as a full-screen Android app. */
+/** StudentHub: the Student Hub website as a full-screen Android app. */
 public class MainActivity extends Activity {
     private static final String HOST = "twarvis.cc.cd";
     private static final String HOME = "https://" + HOST + "/";
@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
         offline.setBackgroundColor(Color.WHITE);
         offline.setPadding(dp(32), dp(32), dp(32), dp(32));
         TextView message = new TextView(this);
-        message.setText("Cannot reach SomaHub.\nCheck your internet and try again.");
+        message.setText("Cannot reach StudentHub.\nCheck your internet and try again.");
         message.setTextSize(18);
         message.setTextColor(Color.BLACK);
         message.setGravity(Gravity.CENTER);

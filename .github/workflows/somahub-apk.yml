@@ -1,4 +1,4 @@
-name: Build SomaHub app
+name: Build StudentHub app
 on:
   push:
     branches: [main]
@@ -33,7 +33,7 @@ jobs:
           echo "KEYSTORE_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
       - run: gradle assembleRelease
         working-directory: android-app
-      - run: cp android-app/app/build/outputs/apk/release/app-release.apk SomaHub.apk
-      - run: gh release create "app-v1.0.$GITHUB_RUN_NUMBER" SomaHub.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SomaHub 1.0.$GITHUB_RUN_NUMBER" --latest
+      - run: cp android-app/app/build/outputs/apk/release/app-release.apk StudentHub.apk
+      - run: gh release create "app-v1.0.$GITHUB_RUN_NUMBER" StudentHub.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StudentHub 1.0.$GITHUB_RUN_NUMBER" --latest
         env:
           GH_TOKEN: ${{ github.token }}
