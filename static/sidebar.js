@@ -36,7 +36,7 @@ if(!nav){nav=el("nav","mainnav sh-made");const old=document.querySelector("nav#n
 const bar=el("div","sh-bar",'<a class="sh-logo" href="/"><img src="/student-hub-header.svg?v=3" alt="Student Hub"></a><div class="sh-actions"></div>'),acts=bar.lastChild;
 nav.appendChild(bar);nav.classList.add("sh-ready");acts.appendChild(trigger);trigger.classList.remove("sh-menu-trigger");
 const mode=el("button","sh-icon sh-mode");mode.type="button";mode.setAttribute("aria-label","Switch light or dark mode");
-const paint=()=>{const d=root.getAttribute("data-theme")==="dark";mode.innerHTML=svg(d?I.sun:I.moon)+"<span>"+(d?"Light":"Dark")+"</span>"};
+const logo=bar.querySelector(".sh-logo img");const paint=()=>{const d=root.getAttribute("data-theme")==="dark";mode.innerHTML=svg(d?I.sun:I.moon)+"<span>"+(d?"Light":"Dark")+"</span>";logo.src=d?"/student-hub-header-dark.svg?v=1":"/student-hub-header.svg?v=3"};
 mode.addEventListener("click",()=>themeBtn.click());new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:["data-theme"]});acts.insertBefore(mode,trigger);paint();
 const bell='<path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 8H3c0-1 3-1 3-8M10 21h4"/>';
 fetch("/api/me/",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
