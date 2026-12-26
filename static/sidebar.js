@@ -23,7 +23,7 @@ sidebar.innerHTML='<div class="sh-head"><img src="/logo.png" alt=""><strong>Stud
 +'<p class="sh-label">Preferences</p><button type="button" class="sh-theme"><span></span></button><hr>'
 +item("https://wa.me/255740706007","Chat on WhatsApp","chat")+item("https://snippe.me/pay/support-student-hub","Support Us","heart")
 +(loggedOut?'<div class="sh-auth"><a class="sh-in" href="/login/">Sign In</a><a class="sh-up" href="/signup/">Sign Up</a></div>':"")
-+'<hr><small>© '+new Date().getFullYear()+' Student Hub · All rights reserved.</small></nav>'
++(loggedIn?'<a class="sh-out" href="/logout/">Log out</a>':"")+'<hr><small>© '+new Date().getFullYear()+' Student Hub · All rights reserved.</small></nav>'
 +'<svg class="sh-lines" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 150C40 90 110 190 180 135S290 90 360 130"/><path d="M-20 172C50 118 110 205 190 158S290 118 360 156"/><path d="M-20 192C60 150 120 220 200 182S300 150 360 180"/></svg>';
 let trigger=document.getElementById("menuToggle");
 if(!trigger){trigger=document.createElement("button");trigger.type="button";trigger.className="sh-menu-trigger";if(!document.querySelector("nav#nav"))document.body.appendChild(trigger)}
@@ -36,14 +36,14 @@ if(!nav){nav=el("nav","mainnav sh-made");const old=document.querySelector("nav#n
 const bar=el("div","sh-bar",'<a class="sh-logo" href="/"><img src="/logo.png" alt="Student Hub"></a><div class="sh-actions"></div>'),acts=bar.lastChild;
 nav.appendChild(bar);nav.classList.add("sh-ready");acts.appendChild(trigger);trigger.classList.remove("sh-menu-trigger");
 const mode=el("button","sh-icon sh-mode");mode.type="button";mode.setAttribute("aria-label","Switch light or dark mode");
-const paint=()=>{mode.innerHTML=svg(root.getAttribute("data-theme")==="dark"?I.sun:I.moon)};
+const paint=()=>{const d=root.getAttribute("data-theme")==="dark";mode.innerHTML=svg(d?I.sun:I.moon)+"<span>"+(d?"Light":"Dark")+"</span>"};
 mode.addEventListener("click",()=>themeBtn.click());new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:["data-theme"]});acts.insertBefore(mode,trigger);paint();
 const bell='<path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 8H3c0-1 3-1 3-8M10 21h4"/>';
 fetch("/api/me/",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
 if(!d.logged_in||!d.profile)return;const p=d.profile,name=p.username||p.full_name||"S";
 const msg=el("a","sh-icon",svg(I.mail));msg.href="/social/";msg.setAttribute("aria-label","Messages");
 const bb=el("button","sh-icon",svg(bell)+'<b hidden></b>');bb.type="button";bb.setAttribute("aria-label","Notifications");
-const streak=el("a","sh-streak");streak.href="/quiz/";streak.textContent=(p.current_streak||0)+" days";
+const streak=el("a","sh-streak");streak.href="/quiz/";streak.textContent=(p.current_streak||0)+(p.current_streak===1?" day":" days");
 const me=el("a","sh-avatar");me.href=p.username?"/profile/"+encodeURIComponent(p.username)+"/":"/dashboard/";me.setAttribute("aria-label","Profile");
 if(p.avatar_url){const im=el("img");im.src=p.avatar_url;im.alt="";me.appendChild(im)}else me.textContent=name[0].toUpperCase();
 [msg,bb].forEach(n=>acts.insertBefore(n,mode));[streak,me].forEach(n=>acts.insertBefore(n,trigger));
@@ -70,6 +70,28 @@ if(!document.querySelector(".sh-mode,#themeToggle")){const f=document.createElem
 // pages without their own theme code still follow the saved choice
 if(!document.getElementById("themeToggle")){try{const s=localStorage.getItem("sh-theme");if(s)root.setAttribute("data-theme",s)}catch(e){}}
 sync();
+// first visit: let the person pick light or dark
+let chosen=true;try{chosen=!!(localStorage.getItem("sh-theme-asked")||localStorage.getItem("sh-theme"))}catch(e){}
+if(!chosen&&!/^\/(login|signup|forgot-password|reset-password|auth|chat|scanner|view)(\/|$)/.test(location.pathname)){
+const g=document.createElement("div");g.className="sh-gate";g.setAttribute("role","dialog");g.setAttribute("aria-modal","true");g.setAttribute("aria-label","Choose light or dark mode");
+g.innerHTML='<div class="sh-gate-in"><img src="/logo.png" alt="Student Hub"><h2>How do you like to read?</h2><p>Pick one. You can change it any time.</p><button type="button" data-t="dark" class="sh-pick-dark">Dark mode</button><button type="button" data-t="light" class="sh-pick-light">Light mode</button></div>';
+document.body.appendChild(g);g.querySelector("button").focus();
+g.addEventListener("keydown",e=>{e.stopPropagation();if(e.key!=="Tab")return;const b=g.querySelectorAll("button"),i=document.activeElement===b[0]?1:0;e.preventDefault();b[i].focus()});
+g.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",ev=>{
+ev.stopPropagation();if(g.dataset.done)return;g.dataset.done=1;const want=btn.dataset.t;
+if((root.getAttribute("data-theme")||"light")!==want)themeBtn.click();
+try{localStorage.setItem("sh-theme",want);localStorage.setItem("sh-theme-asked","1")}catch(e){}
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){g.remove();return}
+const r=btn.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,max=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+80;
+const ring=document.createElement("i");ring.className="sh-ring";document.body.appendChild(ring);
+const sparks=[];for(let k=0;k<26;k++){const d=document.createElement("i");d.className="sh-spark";document.body.appendChild(d);sparks.push({d,a:k/26*6.283+Math.random()*.3,v:.75+Math.random()*.4})}
+let t0;requestAnimationFrame(function step(t){t0=t0||t;const q=Math.min((t-t0)/1100,1),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2,R=e*max;
+const m="radial-gradient(circle at "+x+"px "+y+"px,transparent "+R+"px,#000 "+(R+2)+"px)";g.style.webkitMaskImage=m;g.style.maskImage=m;
+ring.style.cssText="left:"+(x-R)+"px;top:"+(y-R)+"px;width:"+2*R+"px;height:"+2*R+"px;opacity:"+(1-q*q);
+sparks.forEach(s=>{const rr=R*s.v+12;s.d.style.cssText="left:"+(x+Math.cos(s.a+q)*rr)+"px;top:"+(y+Math.sin(s.a+q)*rr)+"px;opacity:"+(1-q)});
+if(q<1)requestAnimationFrame(step);else{g.remove();ring.remove();sparks.forEach(s=>s.d.remove())}});
+}));
+}
 const open=()=>{sync();sidebar.classList.add("open");overlay.classList.add("active");document.body.classList.add("sh-sidebar-open");trigger.setAttribute("aria-expanded","true")};
 const shut=()=>{sidebar.classList.remove("open");overlay.classList.remove("active");document.body.classList.remove("sh-sidebar-open");trigger.setAttribute("aria-expanded","false")};
 trigger.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();open()},true);
