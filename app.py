@@ -125,7 +125,10 @@ class SidebarAssetsMiddleware(MiddlewareMixin):
                         body = body.replace(theme, b"<style>" + self._asset("theme.css") + b"</style>", 1)
                     body = body.replace(
                         b"</head>",
-                        b'<style id="sh-shell-css">' + self._asset("sidebar.css") + b"</style></head>",
+                        b'<style id="sh-shell-css">' + self._asset("sidebar.css") + b"</style>"
+                        # One time only: an earlier version saved "dark" for visitors who never chose it.
+                        + b'<script>try{if(!localStorage.getItem("sh-light-reset")){localStorage.setItem("sh-theme","light");localStorage.setItem("sh-light-reset","1");document.documentElement.setAttribute("data-theme","light")}}catch(e){}</script>'
+                        + b"</head>",
                         1,
                     )
                     theme_js = b'<script src="/static/theme.js?v=1"></script>'
