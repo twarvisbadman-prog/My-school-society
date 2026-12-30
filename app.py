@@ -2650,6 +2650,7 @@ urlpatterns = [
 
     # PRIVACY POLICY
     path("privacy/", serve_root_file, {"filename": "privacy.html"}, name="privacy"),
+    path("terms/", serve_root_file, {"filename": "terms.html"}, name="terms"),
 
     # CALCULATOR
     path("calculator.html", calculator_view),
