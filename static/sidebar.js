@@ -19,7 +19,7 @@ sidebar.innerHTML='<div class="sh-head"><img src="/logo2.png" alt=""><strong>Stu
 +(loggedIn?item("/social/","Messages","mail"):"")
 +item("/chat/","Chat","chat")+group("More")+item("/free_course/","Free Courses","book")+item("/scanner/","Scanner","scan")+item("/calculator/","Calculator","calc")
 +(profile?item(profile,"Profile","user"):"")
-+item("/about/","About","info")+item("/aboutcreator/","About Creator","user")
++item("/about/","About","info")+item("/aboutcreator/","About Creator","user")+item("/privacy/","Privacy Policy","info")+item("/terms/","Terms","info")
 +'<p class="sh-label">Preferences</p><button type="button" class="sh-theme"><span></span></button><hr>'
 +item("https://wa.me/255740706007","Chat on WhatsApp","chat")+item("https://snippe.me/pay/support-student-hub","Support Us","heart")
 +(loggedOut?'<div class="sh-auth"><a class="sh-in" href="/login/">Sign In</a><a class="sh-up" href="/signup/">Sign Up</a></div>':"")

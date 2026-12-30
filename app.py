@@ -2648,6 +2648,10 @@ urlpatterns = [
     path("about.html", about_view, name="about"),
     path("about/", about_view, name="about_alt"),
 
+    # PRIVACY POLICY
+    path("privacy/", serve_root_file, {"filename": "privacy.html"}, name="privacy"),
+    path("terms/", serve_root_file, {"filename": "terms.html"}, name="terms"),
+
     # CALCULATOR
     path("calculator.html", calculator_view),
     path("calculator/", calculator_view, name="calculator"),
